@@ -1,5 +1,6 @@
 import { AthleteSelector, athleteScope } from "@/components/pd/athlete-selector";
 import {PlayerBirthdays} from '@/components/commerce/player-birthdays';
+import { AddAthlete } from "@/components/commerce/athletes";
 import { GuestLessonTimes } from "@/components/commerce/guest-lesson-times";
 import { checkoutLessonService, distinctLessonInstructors } from "@/lib/commerce/coach-services";
 import { pageHead } from "@/lib/seo";
@@ -346,6 +347,9 @@ function PayPage() {
       )
     : [];
   const needsAthlete = kind !== "cage" && kind !== "cage-plan";
+  const needsFirstLessonAthlete = Boolean(
+    user && kind === "lesson" && product?.kind === "lesson" && context?.athletes.length === 0,
+  );
   const recurring = quote?.recurring || kind === "membership" || kind === "cage-plan";
   return (
     <main id="main" className="mx-auto max-w-3xl px-5 py-8">
@@ -421,7 +425,19 @@ function PayPage() {
           />
         </div>
       ) : null}
-      {product && !prepared && !guestLesson ? (
+      {needsFirstLessonAthlete && !prepared ? (
+        <section className="mt-6 grid gap-3 rounded-xl border p-4" aria-label="Add an athlete for this lesson">
+          <p>Add your first athlete here to continue without losing your lesson selection.</p>
+          <AddAthlete
+            onSaved={async () => {
+              const updated = await getCheckoutContext();
+              setContext(updated);
+              if (updated.athletes.length === 1) setAthleteId(updated.athletes[0].id);
+            }}
+          />
+        </section>
+      ) : null}
+      {product && !prepared && !guestLesson && !needsFirstLessonAthlete ? (
         <form onSubmit={submit} className="mt-6 grid gap-5">
           <article className="rounded-2xl bg-ink p-5 text-white">
             <h2 className="text-3xl">{product.name}</h2>
