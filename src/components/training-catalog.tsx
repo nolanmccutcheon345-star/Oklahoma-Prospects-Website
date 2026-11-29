@@ -196,7 +196,7 @@ export function CatalogAndBook({
           </Link>
         </section>
       ) : null}
-      {instructor && !rachaelCage && (
+      {instructor && (
         <aside className="mb-5 rounded-xl border p-4">
           {instructorsLoaded && (
             <p>
@@ -211,8 +211,8 @@ export function CatalogAndBook({
             <>
               <p className="text-sm">Choose a lesson to see times. Athlete eligibility is confirmed at checkout.</p>
               {view === "lessons" && (
-                <ul className="mt-3 grid gap-1 sm:grid-cols-2">
-                  {instructorLessons.filter((lesson) => !lesson.group).map((lesson) => (
+                <ul aria-label={rachaelCage ? "Regular lessons" : undefined} className="mt-3 grid gap-1 sm:grid-cols-2">
+                  {instructorLessons.filter((lesson) => !lesson.group && lesson.id !== RACHAEL_CAGE_SERVICE).map((lesson) => (
                     <li key={lesson.id}>
                       <Link className="inline-flex min-h-11 items-center underline" to="/pay" search={{ kind: "lesson", id: lesson.id, instructor }}>
                         View times · {lesson.name}
@@ -230,7 +230,7 @@ export function CatalogAndBook({
       )}
       <div hidden={view === "plans" || rachaelCage}>
         <section
-          id="find-training"
+          id={rachaelCage ? undefined : "find-training"}
           aria-label="Find my training"
           className="scroll-mt-40 rounded-2xl border border-line bg-paper-2 p-5"
         >

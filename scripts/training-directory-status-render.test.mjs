@@ -112,7 +112,7 @@ test("a successfully loaded directory can report a genuinely unknown instructor"
   );
 });
 
-test("Rachael's dedicated booking shows the separate cage price without visible evaluations", async () => {
+test("Rachael's regular lessons remain visible next to the cage offer with or without checkout", async () => {
   const service = {
     id: "rachael-cage-60",
     name: "Cage fee",
@@ -140,6 +140,20 @@ test("Rachael's dedicated booking shows the separate cage price without visible 
         assert.match(offer?.textContent ?? "", /No evaluation required/);
         assert.match(offer?.textContent ?? "", /Choose a Time/);
         assert.equal(host.querySelector("#assessments:not([hidden] *)"), null);
+        const regular = host.querySelector('[aria-label="Regular lessons"]:not([hidden] *)');
+        assert.deepEqual([...regular.querySelectorAll("li")].map((li) => li.textContent.trim()), [
+          "View times · Fixture Pitching Lesson",
+        ]);
+        assert.equal(host.querySelectorAll("#find-training").length, 1);
+      });
+    catalog.purchaseAvailability = { ready: false, scope: "disabled" };
+    await render({ instructor: coach.coachId, initialPeople: [coach] }, async () => [coach],
+      async ({ host }) => {
+        const offer = host.querySelector("#find-training:not([hidden] *)");
+        assert.match(offer?.textContent ?? "", /\$35 pays Prospects/);
+        assert.match(offer?.textContent ?? "", /Online booking is unavailable/);
+        assert.doesNotMatch(offer?.textContent ?? "", /Choose a Time/);
+        assert.match(host.querySelector('[aria-label="Regular lessons"]:not([hidden] *)')?.textContent ?? "", /View times · Fixture Pitching Lesson/);
       });
     await render({ initialPeople: [person, coach] }, async () => [person, coach],
       async ({ host }) => {
