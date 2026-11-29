@@ -35,3 +35,14 @@ export function isFacilityLesson(kind: string, id: string) {
 export function facilityLessonCoachAllowed(terms: NonNullable<ReturnType<typeof facilityLessonTerms>>, coachId: string | undefined) {
   return Boolean(coachId) && (coachId === RACHAEL_COACH_ID) === terms.rachaelOnly;
 }
+
+export function hasFacilityCageForSport(
+  resources: readonly string[],
+  sport: string | null | undefined,
+) {
+  if (!hasOneRachaelCage(resources)) return false;
+  const cage = resources.find((resource) => resource.startsWith("lane:"));
+  return sport === "softball"
+    ? cage === "lane:5" || cage === "lane:6" || cage === "lane:7"
+    : sport === "baseball" && (cage === "lane:1" || cage === "lane:2");
+}

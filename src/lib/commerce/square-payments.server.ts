@@ -1,4 +1,4 @@
-import { hasOneRachaelCage, facilityLessonTerms, facilityLessonCoachAllowed } from "../rachael-cage";
+import { hasFacilityCageForSport, hasOneRachaelCage, facilityLessonTerms, facilityLessonCoachAllowed } from "../rachael-cage";
 import { requireCoachService } from "./coach-services.server";
 import { checkoutLessonService } from "./coach-services";
 import { createHash } from "node:crypto";
@@ -430,7 +430,7 @@ export async function paySquareOrder(
       const lanes = await lessonResources(current.snapshot.productId, tx);
       if (!window || !facilityLessonCoachAllowed(facility, window.coachId) ||
           !current.snapshot.resources.includes(`coach:${window.coachId}`) ||
-          !hasOneRachaelCage(current.snapshot.resources) || !hasOneRachaelCage(lanes) ||
+          !hasOneRachaelCage(current.snapshot.resources) || !hasFacilityCageForSport(lanes, current.snapshot.lessonConfig?.sport) ||
           !current.snapshot.resources.includes(lanes[0]) ||
           +new Date(window.end) - +new Date(window.start) !== facility.minutes * 60000 ||
           current.total_cents !== facility.cents ||

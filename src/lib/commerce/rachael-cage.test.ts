@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { calculateQuote, checkoutInput, type Product } from "./contracts";
 import { eligibility } from "../pricing";
-import { hasOneRachaelCage, RACHAEL_CAGE_SERVICE, RACHAEL_COACH_ID } from "../rachael-cage";
+import { hasFacilityCageForSport, hasOneRachaelCage, RACHAEL_CAGE_SERVICE, RACHAEL_COACH_ID } from "../rachael-cage";
 
 const product: Product = {
   id: RACHAEL_CAGE_SERVICE, kind: "lesson", name: "Rachael cage", price: 35, minutes: 60,
@@ -53,4 +53,17 @@ test("staff facility pricing charges $40 for the cage without changing assessmen
     assert.throws(() => calculateQuote(staffInput, { ...staffProduct, price: 35 }, true));
     assert.throws(() => calculateQuote({ ...staffInput, discountCode: "TEST" }, staffProduct, true));
   }
+});
+
+test("facility fees reserve exactly one cage assigned to the lesson sport", () => {
+  for (const lane of ["5", "6", "7"]) {
+    assert.ok(hasFacilityCageForSport([`lane:${lane}`], "softball"));
+    assert.equal(hasFacilityCageForSport([`lane:${lane}`], "baseball"), false);
+  }
+  for (const lane of ["1", "2"]) {
+    assert.ok(hasFacilityCageForSport([`lane:${lane}`], "baseball"));
+    assert.equal(hasFacilityCageForSport([`lane:${lane}`], "softball"), false);
+  }
+  assert.equal(hasFacilityCageForSport(["lane:3-4"], "softball"), false);
+  assert.equal(hasFacilityCageForSport(["lane:5", "lane:7"], "softball"), false);
 });

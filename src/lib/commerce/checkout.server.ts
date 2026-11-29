@@ -1,4 +1,4 @@
-import { hasOneRachaelCage, isFacilityLesson } from "../rachael-cage";
+import { hasFacilityCageForSport, hasOneRachaelCage, isFacilityLesson } from "../rachael-cage";
 import { operationalCoachAvailability } from "../operational-person.server";
 import {
   availableOperationalServices,
@@ -184,8 +184,11 @@ export async function quoteForRequest(
     await requireCoachService(sql, file.coaches, input.coachId, spaceProduct);
     const { lessonResources } = await import("./operations.server");
     const resources = await lessonResources(spaceProduct, sql);
-    if (isFacilityLesson(quote.kind, quote.productId) && !hasOneRachaelCage(resources))
-      throw new Error("This booking needs one assigned cage. Contact Front Office.");
+    if (isFacilityLesson(quote.kind, quote.productId)) {
+      if (!quote.lessonConfig.sport) throw new Error("Choose the athlete’s lesson sport.");
+      if (!hasFacilityCageForSport(resources, quote.lessonConfig.sport))
+        throw new Error("This booking needs one assigned cage for the selected sport. Contact Front Office.");
+    }
     quote.resources = [`coach:${input.coachId}`, ...resources];
   }
   if (athleteId && quote.needsSlot) quote.resources.push(`athlete:${athleteId}`);
@@ -354,7 +357,7 @@ export async function beginCheckout(input: CheckoutInput, verifiedUserId?: strin
       if (isFacilityLesson(quote.kind, quote.productId)) {
         const { lessonResources } = await import("./operations.server");
         const lanes = await lessonResources(quote.productId, tx);
-        if (!hasOneRachaelCage(lanes) || !quote.resources.includes(lanes[0]))
+        if (!hasFacilityCageForSport(lanes, quote.lessonConfig?.sport) || !quote.resources.includes(lanes[0]))
           throw new Error("The cage assignment changed. Choose a time again.");
       }
       const window = validateWindow(input.date, input.time, quote.duration);
