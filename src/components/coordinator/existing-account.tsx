@@ -17,7 +17,7 @@ export function ExistingCoordinatorAccount({
   const [reviewed, setReviewed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const accounts = data.accounts.filter((a) => a.role !== "player");
+  const accounts = data.accounts.filter((a) => a.role !== "player" && a.account_status === "active");
   const account = accounts.find((a) => a.id === userId);
   const existing = data.assignments.find((a) => a.user_id === userId && a.sport === sport);
   const field = "min-h-11 w-full min-w-0 rounded border border-line bg-white p-2 text-ink";

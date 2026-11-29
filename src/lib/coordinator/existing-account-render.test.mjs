@@ -7,8 +7,20 @@ const mocks = {
 };
 const data = {
   accounts: [
-    { id: "adult", name: "Synthetic Adult", email: "adult@example.invalid", role: "parent" },
-    { id: "child", name: "Synthetic Player", email: "child@example.invalid", role: "player" },
+    {
+      id: "adult",
+      name: "Synthetic Adult",
+      email: "adult@example.invalid",
+      role: "parent",
+      account_status: "active",
+    },
+    {
+      id: "child",
+      name: "Synthetic Player",
+      email: "child@example.invalid",
+      role: "player",
+      account_status: "active",
+    },
   ],
   assignments: [],
 };
