@@ -9,3 +9,11 @@ export function safeNext(value: unknown, fallback = "/account") {
     return url.origin === base ? `${url.pathname}${url.search}${url.hash}` : fallback;
   } catch { return fallback; }
 }
+
+/** Verification does not sign a parent in. Resume selected lessons at sign-in. */
+export function emailAuthCallback(next: unknown) {
+  const destination = safeNext(next);
+  const route = new URL(destination, "https://prospectssports.club");
+  if (route.pathname !== "/pay" || route.searchParams.get("kind") !== "lesson") return destination;
+  return "/login?" + new URLSearchParams({ next: destination });
+}

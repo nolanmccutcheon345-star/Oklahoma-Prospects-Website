@@ -106,3 +106,42 @@ test('parent email verification, enrollment return path, password reset and sess
     assert.equal((await post('sign-in/email', { ...credentials, password: newPassword })).status, 200);
   } finally { await database.destroy(); await db.close(); }
 });
+
+test('a verification email opened without a session keeps the selected lesson through sign-in', async () => {
+  const db = new PGlite();
+  const database = new Kysely({ dialect: pgliteDialect(() => db) });
+  try {
+    await db.exec(await readFile('migrations/auth/0001_auth.sql', 'utf8'));
+    let verificationURL = '';
+    const origin = 'http://localhost:9013';
+    const auth = betterAuth({
+      baseURL: origin, secret: 'synthetic-lesson-return-test-only-secret-2026',
+      database: { db: database, type: 'postgres' }, logger: { disabled: true },
+      emailAndPassword: { enabled: true, requireEmailVerification: true },
+      emailVerification: { sendOnSignUp: true, sendOnSignIn: true, autoSignInAfterVerification: false,
+        sendVerificationEmail: async ({ url }) => { verificationURL = url; } },
+    });
+    const post = (path: string, body: unknown) => auth.handler(new Request(origin + '/api/auth/' + path, {
+      method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(body),
+    }));
+    const { emailAuthCallback, safeNext } = await import('./redirect');
+    const selected = '/pay?kind=lesson&id=fixture-service&instructor=fixture-coach&date=2026-12-01&time=18%3A00';
+    const callbackURL = emailAuthCallback(selected);
+    assert.equal(emailAuthCallback('/enrollment?playerId=fixture'), '/enrollment?playerId=fixture');
+    assert.equal(emailAuthCallback('//not-the-academy.invalid/pay?kind=lesson'), '/account');
+    const credentials = { email: 'lesson-parent@example.invalid', password: 'synthetic-lesson-parent-2026' };
+    assert.equal((await post('sign-up/email', { ...credentials, name: 'Synthetic Parent', callbackURL })).status, 200);
+    assert.ok(verificationURL, 'sign-up must generate a verification link');
+    const verified = await auth.handler(new Request(verificationURL));
+    assert.equal(verified.status, 302);
+    const target = new URL(verified.headers.get('location')!, origin);
+    assert.equal(target.origin, origin);
+    assert.equal(target.pathname, '/login');
+    assert.equal(safeNext(target.searchParams.get('next')), selected);
+    assert.equal(await auth.api.getSession({ headers: new Headers() }), null);
+    const signedIn = await post('sign-in/email', { ...credentials, callbackURL });
+    assert.equal(signedIn.status, 200);
+    const cookie = signedIn.headers.getSetCookie().map((entry) => entry.split(';')[0]).join('; ');
+    assert.ok(await auth.api.getSession({ headers: new Headers({ cookie }) }));
+  } finally { await database.destroy(); await db.close(); }
+});

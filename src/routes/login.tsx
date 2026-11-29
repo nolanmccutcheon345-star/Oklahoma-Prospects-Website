@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { PageHero } from "@/components/page-hero";
 
-import { safeNext } from "@/lib/auth/redirect";
+import { emailAuthCallback, safeNext } from "@/lib/auth/redirect";
 
 type LoginSearch = { next?: string; token?: string };
 
@@ -80,7 +80,7 @@ function Login() {
       const payload = {
         email: email.trim(),
         password,
-        callbackURL: dest,
+        callbackURL: emailAuthCallback(dest),
         ...(mode === "up" ? { name } : {}),
       };
       if (resetToken) {
