@@ -44,10 +44,11 @@ test("checkout finds next instructor opening, accepts a time, and Train uses dis
     path: "/pay",
     calls: [],
     target: "2027-01-04",
+    hasAthlete: true,
   };
   f.context = async () => ({
     products: [product],
-    athletes: [{ id: "child", name: "Test Player", assessmentComplete: false }],
+    athletes: f.hasAthlete ? [{ id: "child", name: "Test Player", assessmentComplete: false }] : [],
     coachAvailability: [{ id: "nolan", serviceIds: ["s1"] }],
     coaches: [{ id: "nolan", name: "Test Instructor", serviceIds: ["s1"] }],
     mode: "test",
@@ -68,7 +69,8 @@ test("checkout finds next instructor opening, accepts a time, and Train uses dis
   const mocks = {
     "@tanstack/react-router": `import {createElement} from 'react';export const Link=({to,search,children,...p})=>createElement('a',{...p,href:to+(search?'?'+new URLSearchParams(search):'')},children);export const createFileRoute=()=>o=>({...o,useSearch:()=>globalThis.__lessonUi.search});export const useRouterState=({select})=>select({location:{pathname:globalThis.__lessonUi.path}});`,
     "@/lib/auth/use-current-user": `const user={id:'parent',displayName:'Test Parent',primaryEmail:'parent@example.invalid'};export const useCurrentUser=()=>user;export const useCurrentUserState=()=>({user,isPending:false});`,
-    "@/lib/commerce/api": `export const getCheckoutContext=()=>globalThis.__lessonUi.context();export const getCheckoutQuote=(...a)=>globalThis.__lessonUi.quote(...a);export const startCheckout=()=>{throw Error('No payment in this test')};export const submitSquarePayment=()=>{throw Error('No payment in this test')};`,
+    "@/lib/commerce/api": `export const getPublicLessonTimes=()=>{throw Error("Unexpected public availability call")};export const getCheckoutContext=()=>globalThis.__lessonUi.context();export const getCheckoutQuote=(...a)=>globalThis.__lessonUi.quote(...a);export const startCheckout=()=>{throw Error('No payment in this test')};export const submitSquarePayment=()=>{throw Error('No payment in this test')};`,
+    "@/lib/portal-api": `export const createAthlete=async ({data})=>{if(data.name!=="Test Player") throw Error("Unexpected athlete");globalThis.__lessonUi.hasAthlete=true};`,
     "@/components/commerce/square-card": `export const SquareCard=()=>null;`,
     "@/lib/seo": `export const pageHead=()=>({});`,
   };
@@ -146,6 +148,30 @@ test("checkout finds next instructor opening, accepts a time, and Train uses dis
     await act(async () => next.click());
     await settle();
     assert.ok(button("4:00 PM"));
+    f.hasAthlete = false;
+    f.search = { ...f.search, date: f.target, time: "16:00" };
+    await render("new-household-after-sign-in");
+    await settle();
+    assert.ok(button("Add an athlete"));
+    assert.ok(!button("Continue to payment"));
+    await act(async () => button("Add an athlete").click());
+    const athleteForm = document.querySelector('[aria-label="Add an athlete for this lesson"] form');
+    for (const [key, value] of Object.entries({
+      name: "Test Player", birthDate: "2015-05-01", sport: "baseball", throws: "R", bats: "R",
+    })) athleteForm.elements.namedItem(key).value = value;
+    const savedFormData = globalThis.FormData;
+    try {
+      globalThis.FormData = dom.window.FormData;
+      await act(async () => athleteForm.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true })));
+    } finally {
+      globalThis.FormData = savedFormData;
+    }
+    await settle();
+    assert.equal(document.querySelector('input[type="date"]').value, f.target);
+    assert.equal(button("4:00 PM").getAttribute("aria-pressed"), "true");
+    assert.equal(f.calls.at(-1).athleteId, "child");
+    assert.equal(f.calls.at(-1).coachId, "nolan");
+    assert.equal(f.calls.at(-1).productId, "s1");
     const train = button("Training"),
       teams = button("Teams");
     assert.ok(train);

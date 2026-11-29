@@ -192,24 +192,25 @@ test("public navigation, sport links and purchase availability agree with the li
     for (const link of primary)
       assert.match(link.className, /focus-visible:outline-offset-\[-3px\]/);
     assert.ok(document.querySelector('footer a[href="/contact"]'));
-    assert.equal(document.querySelectorAll('a[href^="/pay"]').length, 0);
+    const guestPayLinks = [...document.querySelectorAll('a[href^="/pay"]')];
+    assert.ok(guestPayLinks.length > 0, "Guests can browse lesson times while payment is unavailable");
+    for (const link of guestPayLinks) {
+      const { pathname, searchParams } = new URL(link.href);
+      assert.equal(pathname, "/pay");
+      assert.equal(searchParams.get("kind"), "lesson");
+      assert.ok(searchParams.get("id"));
+      assert.match(link.getAttribute("aria-label") || link.textContent, /^View (available )?times/i);
+    }
     assert.match(document.body.textContent, /Online lesson checkout temporarily unavailable/);
     assert.match(document.body.textContent, /Most private lessons require a completed assessment/);
     assert.match(document.body.textContent, /first included session is the assessment/i);
     assert.doesNotMatch(document.querySelector("#main").textContent, /Ask about|OP-[1-7]/i);
     assert.ok(document.querySelectorAll("#memberships article").length > 0);
     assert.match(document.querySelector("#youth-lessons").textContent, /11U and under/);
-    const service = [...document.querySelectorAll("#assessments button")].find((b) =>
-      b.textContent.includes("New Pitcher Assessment"),
-    );
-    assert.ok(service);
-    assert.equal(
-      service.disabled,
-      true,
-      "Unverified checkout and no athlete must not be clickable",
-    );
-    await act(async () => service.click());
-    assert.equal(state.navigate, null);
+    const service = document.querySelector('#assessments a[href="/pay?kind=lesson&id=s1"]');
+    assert.ok(service, "Guests can see assessment times while payment is unavailable");
+    assert.match(service.textContent, /View times.*New Pitcher Assessment/);
+    assert.equal(document.querySelector('#memberships a[href^="/pay"]'), null);
     const remote = [...document.querySelectorAll("article")].find((a) =>
       a.textContent.includes("Remote HS Pitching"),
     );
@@ -435,17 +436,11 @@ test("public navigation, sport links and purchase availability agree with the li
     );
     assert.equal(document.querySelector("#tab-catching").getAttribute("aria-selected"), "true");
     assert.equal(document.activeElement.id, "tab-catching");
-    assert.ok(
-      document.querySelector('#lesson-catching a[href="#assessments"]'),
-      "Unassessed visitors get an assessment action",
-    );
-    assert.equal(
-      document.querySelector(
-        '#lesson-catching a[href*="id=s10"], #lesson-catching a[href*="id=s11"]',
-      ),
-      null,
-      "Private lessons never bypass assessment",
-    );
+    assert.ok(document.querySelector('#assessments a[href="/pay?kind=lesson&id=s1"]'));
+    const guestCatching = document.querySelector('#lesson-catching a[href="/pay?kind=lesson&id=s10"]');
+    assert.ok(guestCatching, "Guests can browse private lesson times before assessment");
+    assert.match(guestCatching.getAttribute("aria-label") || guestCatching.textContent, /^View (available )?times/i);
+    assert.match(document.querySelector("#lesson-catching").textContent, /Assessment required before booking/i);
     assert.equal(
       document.querySelectorAll('#memberships > section[aria-label="In-Person Training"] article')
         .length,
@@ -493,11 +488,9 @@ test("public navigation, sport links and purchase availability agree with the li
       athlete.value = "sibling";
       athlete.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
     });
-    assert.equal(
-      document.querySelector(
-        '#lesson-catching a[href*="id=s10"], #lesson-catching a[href*="id=s11"]',
-      ),
-      null,
+    assert.match(
+      document.querySelector("#lesson-catching").textContent,
+      /Assessment required before booking/i,
       "Sibling must not inherit completed assessment",
     );
     assert.match(
