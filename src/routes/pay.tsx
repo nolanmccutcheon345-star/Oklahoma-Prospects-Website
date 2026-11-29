@@ -419,6 +419,7 @@ function PayPage() {
         <div className="mt-6 grid gap-4">
           <h2 className="text-3xl">{product.name}</h2>
           <p>{product.minutes} minutes · {formatMoney(Math.round(product.price * 100))}</p>
+          {rachaelCage && <p>{RACHAEL_CAGE_TERMS}</p>}
           <GuestLessonTimes
             key={product.id}
             productId={product.id}

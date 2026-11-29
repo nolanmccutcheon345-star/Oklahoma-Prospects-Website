@@ -219,7 +219,10 @@ export async function publicLessonTimes(input: { productId: string; coachId: str
   const schedule = await operationalCoachAvailability(sql, file.coaches, file.availability);
   await requireCoachService(sql, schedule.coaches, input.coachId, product.id);
   const { lessonResources } = await import("./operations.server");
-  const resources = [`coach:${input.coachId}`, ...(await lessonResources(product.id, sql))];
+  const lanes = await lessonResources(product.id, sql);
+  if (isRachaelCageLesson(product.kind, product.id) && !hasOneRachaelCage(lanes))
+    return { slots: [], nextAvailable: null };
+  const resources = [`coach:${input.coachId}`, ...lanes];
   const occupied = await appointmentOccupancy(sql, resources, input.date, calendarDay(input.date, NEXT_LESSON_DAYS));
   return availableLessonTimes({
     date: input.date,
