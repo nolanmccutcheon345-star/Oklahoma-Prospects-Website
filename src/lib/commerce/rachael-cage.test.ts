@@ -39,3 +39,18 @@ test("Requires exactly one configured cage and not the fielding area", () => {
     assert.equal(hasOneRachaelCage(invalid), false);
   }
 });
+
+test("staff facility pricing charges $40 for the cage without changing assessments", () => {
+  for (const minutes of [30, 60]) {
+    const id = `facility-hitting-${minutes}`;
+    const staffProduct = { ...product, id, price: 40, minutes, discipline: "Hitting" };
+    const staffInput = { ...input, productId: id, coachId: "another-qualified-instructor" };
+    const quote = calculateQuote(staffInput, staffProduct, true);
+    assert.equal(quote.totalCents, 4000);
+    assert.equal(quote.assessment, false);
+    assert.equal(quote.duration, minutes);
+    assert.throws(() => calculateQuote({ ...staffInput, coachId: RACHAEL_COACH_ID }, staffProduct, true));
+    assert.throws(() => calculateQuote(staffInput, { ...staffProduct, price: 35 }, true));
+    assert.throws(() => calculateQuote({ ...staffInput, discountCode: "TEST" }, staffProduct, true));
+  }
+});

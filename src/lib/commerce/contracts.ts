@@ -1,4 +1,4 @@
-import { isRachaelCageLesson, RACHAEL_CAGE_CENTS, RACHAEL_CAGE_MINUTES, RACHAEL_COACH_ID } from "../rachael-cage";
+import { facilityLessonTerms, facilityLessonCoachAllowed } from "../rachael-cage";
 import { z } from "zod";
 import { ASSESSMENT_LOCK_MESSAGE, eligibility } from "../pricing";
 import { BOOKABLE_LANES } from "../club";
@@ -84,10 +84,11 @@ export function calculateQuote(
     !(product.id === "s6" && input.kind === "lesson")
   )
     throw new Error("Product type does not match.");
-  if (isRachaelCageLesson(input.kind, product.id)) {
-    if (input.coachId !== RACHAEL_COACH_ID)
-      throw new Error("This cage booking is available only with Coach Rachael.");
-    if (Math.round(Number(product.price) * 100) !== RACHAEL_CAGE_CENTS || product.minutes !== RACHAEL_CAGE_MINUTES)
+  const facility = facilityLessonTerms(input.kind, product.id);
+  if (facility) {
+    if (!facilityLessonCoachAllowed(facility, input.coachId))
+      throw new Error("Choose an instructor assigned to this cage booking option.");
+    if (Math.round(Number(product.price) * 100) !== facility.cents || product.minutes !== facility.minutes)
       throw new Error("This booking is temporarily unavailable. Contact Front Office.");
     if (input.discountCode)
       throw new Error("Discount codes do not apply to this fixed cage price.");

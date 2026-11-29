@@ -1,4 +1,4 @@
-import { RACHAEL_CAGE_SERVICE, RACHAEL_COACH_ID, RACHAEL_CAGE_TERMS } from "@/lib/rachael-cage";
+import { RACHAEL_CAGE_SERVICE, RACHAEL_COACH_ID, RACHAEL_CAGE_TERMS, facilityLessonTerms } from "@/lib/rachael-cage";
 import { AthleteSelector, athleteScope } from "@/components/pd/athlete-selector";
 import {PlayerBirthdays} from '@/components/commerce/player-birthdays';
 import { AddAthlete } from "@/components/commerce/athletes";
@@ -32,6 +32,10 @@ export const Route = createFileRoute("/pay")({
 function PayPage() {
   const search = Route.useSearch();
   const rachaelCage = search.id === RACHAEL_CAGE_SERVICE && (!search.kind || search.kind === "lesson");
+  const facility = facilityLessonTerms(search.kind || "lesson", search.id || "");
+  const facilityCopy = rachaelCage
+    ? RACHAEL_CAGE_TERMS
+    : "Pay PSA $40 online for the cage. Pay your instructor directly for instruction.";
   const preferredCoach = rachaelCage ? RACHAEL_COACH_ID : search.instructor || "";
   const user = useCurrentUser();
   const [context, setContext] = useState<Awaited<ReturnType<typeof getCheckoutContext>> | null>(
@@ -165,7 +169,7 @@ function PayPage() {
   }, [product, context, input, assessed, locked, enrollmentHelp]);
   // A result from an older basket or code can never supply the displayed/payment total.
   const discountKey = JSON.stringify({ ...input, requestId: undefined, consent: undefined });
-  const normalizedCode = rachaelCage ? "" : discountText.trim().toUpperCase();
+  const normalizedCode = facility ? "" : discountText.trim().toUpperCase();
   const applied =
     discountPreview?.key === discountKey && discountPreview.code === normalizedCode
       ? discountPreview
@@ -419,7 +423,7 @@ function PayPage() {
         <div className="mt-6 grid gap-4">
           <h2 className="text-3xl">{product.name}</h2>
           <p>{product.minutes} minutes · {formatMoney(Math.round(product.price * 100))}</p>
-          {rachaelCage && <p>{RACHAEL_CAGE_TERMS}</p>}
+          {facility && <p>{facilityCopy}</p>}
           <GuestLessonTimes
             key={product.id}
             productId={product.id}
@@ -516,7 +520,7 @@ function PayPage() {
               />
             </label>
           </div>
-          {rachaelCage && <p className="rounded-xl border border-line p-4">{RACHAEL_CAGE_TERMS}</p>}
+          {facility && <p className="rounded-xl border border-line p-4">{facilityCopy}</p>}
           {needsAthlete && context?.athletes.length ? (
             <AthleteSelector athletes={context.athletes} value={athleteId} onChange={setAthleteId} scope={athleteScope(context.athleteScopeRole)} />
           ) : null}
@@ -704,7 +708,7 @@ function PayPage() {
               )}
             </fieldset>
           ) : null}
-          {!recurring && !rachaelCage ? (
+          {!recurring && !facility ? (
             <fieldset className="grid gap-3 rounded-xl border border-line p-4">
               <legend className="font-semibold">Discount code (optional)</legend>
               <label className="grid gap-1">

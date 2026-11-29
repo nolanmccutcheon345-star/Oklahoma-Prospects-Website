@@ -15,3 +15,23 @@ export function hasOneRachaelCage(resources: readonly string[]) {
   const lanes = resources.filter((id) => id.startsWith("lane:"));
   return lanes.length === 1 && /^lane:(1|2|5|6|7)$/.test(lanes[0]);
 }
+
+const STAFF_FACILITY_SERVICE = /^facility-(pitching|hitting|catching|fielding)-(30|60)$/;
+
+/** The online amount belongs to PSA. The instructor collects their fee separately. */
+export function facilityLessonTerms(kind: string, id: string) {
+  if (kind !== "lesson") return null;
+  if (id === RACHAEL_CAGE_SERVICE) {
+    return { cents: RACHAEL_CAGE_CENTS, minutes: RACHAEL_CAGE_MINUTES, rachaelOnly: true };
+  }
+  const match = STAFF_FACILITY_SERVICE.exec(id);
+  return match ? { cents: 4000, minutes: Number(match[2]), rachaelOnly: false } : null;
+}
+
+export function isFacilityLesson(kind: string, id: string) {
+  return facilityLessonTerms(kind, id) !== null;
+}
+
+export function facilityLessonCoachAllowed(terms: NonNullable<ReturnType<typeof facilityLessonTerms>>, coachId: string | undefined) {
+  return Boolean(coachId) && (coachId === RACHAEL_COACH_ID) === terms.rachaelOnly;
+}

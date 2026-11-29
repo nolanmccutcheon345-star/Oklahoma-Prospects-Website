@@ -1,4 +1,4 @@
-import { hasOneRachaelCage, isRachaelCageLesson } from "../rachael-cage";
+import { hasOneRachaelCage, isFacilityLesson } from "../rachael-cage";
 import { operationalCoachAvailability } from "../operational-person.server";
 import {
   availableOperationalServices,
@@ -184,7 +184,7 @@ export async function quoteForRequest(
     await requireCoachService(sql, file.coaches, input.coachId, spaceProduct);
     const { lessonResources } = await import("./operations.server");
     const resources = await lessonResources(spaceProduct, sql);
-    if (isRachaelCageLesson(quote.kind, quote.productId) && !hasOneRachaelCage(resources))
+    if (isFacilityLesson(quote.kind, quote.productId) && !hasOneRachaelCage(resources))
       throw new Error("This booking needs one assigned cage. Contact Front Office.");
     quote.resources = [`coach:${input.coachId}`, ...resources];
   }
@@ -220,7 +220,7 @@ export async function publicLessonTimes(input: { productId: string; coachId: str
   await requireCoachService(sql, schedule.coaches, input.coachId, product.id);
   const { lessonResources } = await import("./operations.server");
   const lanes = await lessonResources(product.id, sql);
-  if (isRachaelCageLesson(product.kind, product.id) && !hasOneRachaelCage(lanes))
+  if (isFacilityLesson(product.kind, product.id) && !hasOneRachaelCage(lanes))
     return { slots: [], nextAvailable: null };
   const resources = [`coach:${input.coachId}`, ...lanes];
   const occupied = await appointmentOccupancy(sql, resources, input.date, calendarDay(input.date, NEXT_LESSON_DAYS));
@@ -351,7 +351,7 @@ export async function beginCheckout(input: CheckoutInput, verifiedUserId?: strin
       );
       if (quote.kind !== "cage")
         await requireCoachService(tx, file.coaches, input.coachId, checkoutLessonService(quote));
-      if (isRachaelCageLesson(quote.kind, quote.productId)) {
+      if (isFacilityLesson(quote.kind, quote.productId)) {
         const { lessonResources } = await import("./operations.server");
         const lanes = await lessonResources(quote.productId, tx);
         if (!hasOneRachaelCage(lanes) || !quote.resources.includes(lanes[0]))

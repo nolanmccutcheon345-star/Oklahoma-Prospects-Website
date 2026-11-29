@@ -1,6 +1,6 @@
 import { assertFinancialInstructorRecognition } from "./identity-scope.server";
 import type { Sql } from "../db";
-import { isRachaelCageLesson } from "../rachael-cage";
+import { isFacilityLesson } from "../rachael-cage";
 import {
   loadFinancialContextInTransaction,
   loadFinancialLessonsInTransaction,
@@ -130,7 +130,7 @@ export async function recognizeFinancialLessonInTransaction(
         ?.splitPct;
   }
   if (
-    !isRachaelCageLesson(order.snapshot.kind, productId) &&
+    !isFacilityLesson(order.snapshot.kind, productId) &&
     split !== undefined &&
     Number.isFinite(split) &&
     split >= 0 &&
