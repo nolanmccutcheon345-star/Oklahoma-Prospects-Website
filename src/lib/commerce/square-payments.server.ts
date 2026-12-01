@@ -1,3 +1,4 @@
+import { hasFacilityCageForSport, hasOneRachaelCage, facilityLessonTerms, facilityLessonCoachAllowed } from "../rachael-cage";
 import { requireCoachService } from "./coach-services.server";
 import { checkoutLessonService } from "./coach-services";
 import { createHash } from "node:crypto";
@@ -422,6 +423,22 @@ export async function paySquareOrder(
       const { validateEventPayment } = await import("../training-events.server");
       await validateEventPayment(tx, current, identity);
     } else await assertStoredOrderAllowed(tx, current, identity);
+    const facility = facilityLessonTerms(current.snapshot.kind, current.snapshot.productId);
+    if (facility) {
+      const window = current.snapshot.bookingWindow;
+      const { lessonResources } = await import("./operations.server");
+      const lanes = await lessonResources(current.snapshot.productId, tx);
+      if (!window || !facilityLessonCoachAllowed(facility, window.coachId) ||
+          !current.snapshot.resources.includes(`coach:${window.coachId}`) ||
+          !hasOneRachaelCage(current.snapshot.resources) || !hasFacilityCageForSport(lanes, current.snapshot.lessonConfig?.sport) ||
+          !current.snapshot.resources.includes(lanes[0]) ||
+          +new Date(window.end) - +new Date(window.start) !== facility.minutes * 60000 ||
+          current.total_cents !== facility.cents ||
+          current.snapshot.totalCents !== facility.cents ||
+          current.snapshot.regularCents !== facility.cents ||
+          current.snapshot.recurring || current.snapshot.assessment || current.snapshot.discount)
+        throw new Error("This cage booking changed. Restart checkout. No payment was submitted.");
+    }
     if (current.snapshot.bookingWindow) {
       const window = current.snapshot.bookingWindow;
       if (current.snapshot.kind !== "cage") {
