@@ -7,6 +7,7 @@ import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { getOrderStatus, submitSquarePayment } from "@/lib/commerce/api";
 import { formatMoney } from "@/lib/pricing";
 import { Button } from "@/components/ui/button";
+import { RACHAEL_CAGE_SERVICE, rachaelCagePaidMessage } from "@/lib/rachael-cage";
 export const Route = createFileRoute("/paid")({
   head: () =>
     pageHead(
@@ -28,6 +29,7 @@ function Paid() {
   const [status, setStatus] = useState("pending");
   const [amount, setAmount] = useState(0);
   const [error, setError] = useState("");
+  const isRachaelCage = payment?.product_id === RACHAEL_CAGE_SERVICE;
   useEffect(() => {
     if (!order_id) {
       setError("No payment reference was supplied. Open billing history to see your purchases.");
@@ -89,7 +91,9 @@ function Paid() {
                 ? `${formatMoney(amount)} received. Your merchandise order and shipping updates are in My shop orders.`
                 : payment?.eventRegistration
                   ? `${formatMoney(amount)} received. Your player is registered for the event. View sessions and registration details on the Events page.`
-                  : `${formatMoney(amount)} received. Your saved booking and receipt are in your account. An assessment stays incomplete until your coach completes it.`
+                  : isRachaelCage
+                    ? rachaelCagePaidMessage(formatMoney(amount), payment.bookingConfirmed)
+                    : `${formatMoney(amount)} received. Your saved booking and receipt are in your account. An assessment stays incomplete until your coach completes it.`
             : status === "payment_review"
               ? payment?.enrollment
                 ? "Your team payment is awaiting reconciliation. Do not pay again. Prospects will confirm the result; no refund or duplicate charge is implied."
@@ -181,7 +185,7 @@ function Paid() {
           </Link>
         </Button>
       </div>
-      {!payment?.merchandise && !payment?.enrollment && (
+      {payment && !payment.merchandise && !payment.enrollment && !isRachaelCage && (
         <p className="mt-5">
           Payment is required before any booking is confirmed. Your completed assessment remains a
           separate coach-recorded requirement.

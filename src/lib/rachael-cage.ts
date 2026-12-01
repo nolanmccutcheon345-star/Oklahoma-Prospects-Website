@@ -6,6 +6,13 @@ export const RACHAEL_CAGE_MINUTES = 60;
 export const RACHAEL_CAGE_TERMS =
   "$35 pays Prospects for one hour of cage time. Pay Coach Rachael separately for instruction. No evaluation required.";
 
+/** Report a paid order without implying a reservation exists before it is confirmed. */
+export function rachaelCagePaidMessage(amount: string, bookingConfirmed: boolean) {
+  return bookingConfirmed
+    ? `${amount} received for one hour of cage time. Your booking with Coach Rachael is confirmed. View it in your account. Pay Coach Rachael separately for instruction. No evaluation is required.`
+    : `${amount} received for cage time, but the booking isn’t confirmed. Don’t pay again. Check your account or contact Front Office for help.`;
+}
+
 export function isRachaelCageLesson(kind: string, id: string) {
   return kind === "lesson" && id === RACHAEL_CAGE_SERVICE;
 }
