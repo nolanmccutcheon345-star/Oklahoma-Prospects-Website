@@ -29,7 +29,7 @@ export const Route = createFileRoute("/")({
   head: () =>
     pageHead(
       "/",
-      "Indoor cages, lessons & teams",
+      "Baseball & Softball Training, Lessons & Teams",
       "Book indoor baseball and softball cages, coaching, and teams in Broken Arrow. Serving northeast Oklahoma since 2008.",
       false,
     ),
@@ -59,45 +59,46 @@ function Home({ homepage, journal, people }: { homepage: Awaited<ReturnType<type
   return (
     <main id="main">
       <section className="relative isolate overflow-hidden bg-ink text-fg-inverse">
-        <BrandImage
-          priority
-          src="/brand/team.jpg"
-          alt=""
-          width={1536}
-          height={1152}
-          className="absolute inset-0 -z-20 size-full object-cover object-[center_36%]"
-        />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/92 to-ink/50" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-transparent to-ink/40" />
-        <div className="relative mx-auto max-w-3xl px-5 pt-8 pb-12">
-          <HoursChip />
-          <p className="mt-5 text-xs font-semibold tracking-[0.16em] text-powder uppercase">
-            Broken Arrow · Indoor baseball & softball
-          </p>
-          <h1 className="mt-3 max-w-xl font-display text-5xl leading-[0.9] font-extrabold italic sm:text-6xl">
-            <span className="block">BASEBALL & SOFTBALL.</span>
-            <span className="block">BUILT FOR THE WORK.</span>
-          </h1>
-          <p className="mt-5 max-w-md text-[1.05rem] leading-relaxed text-fg-soft">
-            Indoor baseball and softball training in Broken Arrow. Rent a batting cage, book private
-            instruction, or explore Prospects teams and tryouts.
-          </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Button asChild>
-              <Link to="/book">Book a Cage</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/instructors">Book a Lesson</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/tryouts">Tryouts</Link>
-            </Button>
+        <div className="absolute inset-0 -z-10 bg-gradient-to-br from-ink to-maroon/25" />
+        <div className="mx-auto grid max-w-6xl items-center gap-6 px-5 pt-5 pb-10 md:grid-cols-2 md:gap-8 md:py-12">
+          <img
+            src="/brand/home-baseball-softball.svg"
+            alt=""
+            width={960}
+            height={480}
+            fetchPriority="high"
+            className="block h-auto w-full rounded-xl border border-fg-inverse/15 md:col-start-2 md:row-start-1"
+          />
+          <div className="md:col-start-1 md:row-start-1">
+            <HoursChip />
+            <p className="mt-5 text-xs font-semibold tracking-[0.16em] text-powder uppercase">
+              Broken Arrow · Indoor baseball & softball
+            </p>
+            <h1 className="mt-3 max-w-xl font-display text-5xl leading-[0.9] font-extrabold italic sm:text-6xl">
+              <span className="block">BASEBALL & SOFTBALL.</span>
+              <span className="block">BUILT FOR THE WORK.</span>
+            </h1>
+            <p className="mt-5 max-w-md text-[1.05rem] leading-relaxed text-fg-soft">
+              Indoor baseball and softball training in Broken Arrow. Rent a batting cage, book private
+              instruction, or explore Prospects teams and tryouts.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Button asChild>
+                <Link to="/book">Book a Cage</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link to="/instructors">Book a Lesson</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link to="/tryouts">Tryouts</Link>
+              </Button>
+            </div>
+            <p className="mt-4 text-sm text-fg-soft">
+              <a href={LINKS.maps} className="underline">
+                {CLUB.venueName} · {CLUB.addressLine1}, {CLUB.addressLine2}
+              </a>
+            </p>
           </div>
-          <p className="mt-4 text-sm text-fg-soft">
-            <a href={LINKS.maps} className="underline">
-              {CLUB.venueName} · {CLUB.addressLine1}, {CLUB.addressLine2}
-            </a>
-          </p>
         </div>
         <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-maroon from-70% to-powder" />
       </section>
@@ -154,11 +155,21 @@ function Home({ homepage, journal, people }: { homepage: Awaited<ReturnType<type
         aria-label="Coaching and teams"
         className="mx-auto grid max-w-3xl items-center gap-6 px-5 pt-2 pb-10 md:grid-cols-2"
       >
-        <BrandImage
-          src="/brand/training.jpg"
-          alt="Coach working with athletes at Prospects Sports Academy"
-          className="aspect-[4/3] w-full rounded-2xl object-cover"
-        />
+        <div className="grid aspect-[4/3] grid-cols-2 overflow-hidden rounded-2xl">
+          <BrandImage
+            src="/brand/training.jpg"
+            alt="Coach working with athletes at Prospects Sports Academy"
+            className="size-full min-w-0 object-cover"
+          />
+          <img
+            src="/brand/home-softball-practice.svg"
+            alt="Illustration of a yellow softball on a batting tee"
+            width={480}
+            height={640}
+            loading="lazy"
+            className="size-full min-w-0 object-cover"
+          />
+        </div>
         <div>
           <p className="text-xs font-semibold tracking-[0.16em] text-maroon uppercase">
             Coaching and teams
