@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
+import { clockLabel, facilityHoursForDay } from "./scheduling";
 
 const TZ = "America/Chicago";
-const CLOSE_MINS = 20 * 60;
 
 export type ClubStatus = {
   open: boolean;
@@ -45,32 +45,29 @@ function chicagoMinutes(now = new Date()) {
   return hour * 60 + minute;
 }
 
-function nextOpenLabel(weekday: string, open: boolean, mins: number) {
-  if (open) {
-    return "Booking hours · until 8 PM";
-  }
-  const isWeekend = weekday === "Sat" || weekday === "Sun";
-  const openMins = isWeekend ? 13 * 60 : 16 * 60;
-  if (mins < openMins) {
-    return isWeekend ? "Opens today at 1 PM" : "Opens today at 4 PM";
-  }
-  if (weekday === "Fri") return "Opens Saturday at 1 PM";
-  if (weekday === "Sat") return "Opens Sunday at 1 PM";
-  if (weekday === "Sun") return "Opens Monday at 4 PM";
-  return "Opens tomorrow at 4 PM";
+const WEEKDAY_INDEX: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+function nextOpenLabel(day: number, open: boolean, mins: number) {
+  const today = facilityHoursForDay(day);
+  if (open) return `Booking hours · until ${clockLabel(today.close)}`;
+  if (mins < today.open) return `Opens today at ${clockLabel(today.open)}`;
+  const next = (day + 1) % 7;
+  const label = next === 1 || next === 0 || next === 6 ? DAY_NAMES[next] : "tomorrow";
+  return `Opens ${label} at ${clockLabel(facilityHoursForDay(next).open)}`;
 }
 
 export function getClubStatus(now = new Date()): ClubStatus {
   const { weekday, hour, minute } = zonedParts(now);
   const mins = hour * 60 + minute;
-  const isWeekend = weekday === "Sat" || weekday === "Sun";
-  const openMins = isWeekend ? 13 * 60 : 16 * 60;
-  const open = mins >= openMins && mins < CLOSE_MINS;
+  const day = WEEKDAY_INDEX[weekday] ?? 1;
+  const { open: openMins, close: closeMins } = facilityHoursForDay(day);
+  const open = mins >= openMins && mins < closeMins;
 
   return {
     open,
     label: open ? "Booking hours" : "Closed",
-    detail: nextOpenLabel(weekday, open, mins),
+    detail: nextOpenLabel(day, open, mins),
   };
 }
 

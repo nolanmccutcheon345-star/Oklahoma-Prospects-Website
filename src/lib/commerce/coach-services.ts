@@ -1,6 +1,6 @@
 import type { Quote } from "./contracts";
 
-/** Memberships book an assessment or one of their included lesson services. */
+/** Memberships book one of their included lesson services (legacy stored quotes may name an assessment). */
 export function checkoutLessonService(
   quote: Pick<Quote, "kind" | "productId" | "setupCents" | "discipline" | "sessionMinutes"> & {
     assessment?: boolean;

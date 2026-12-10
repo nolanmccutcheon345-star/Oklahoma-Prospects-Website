@@ -18,7 +18,7 @@ export function coachAvailabilityFields(rows: Availability[]) {
       }
       return { start: clock(match[1], match[2], match[3] || match[6]), end: clock(match[4], match[5], match[6]), available: true };
     });
-    if (!windows.length) windows.push({ start: weekday === "Sat" || weekday === "Sun" ? "13:00" : "16:00", end: "20:00", available: false });
+    if (!windows.length) windows.push({ start: weekday === "Sun" ? "12:00" : "10:00", end: weekday === "Sat" || weekday === "Sun" ? "20:00" : "21:00", available: false });
     return windows.map((window, index) => ({ ...window, weekday, id: `${weekday}-${index}`, label: index ? `${weekday} · window ${index + 1}` : weekday }));
   });
 }

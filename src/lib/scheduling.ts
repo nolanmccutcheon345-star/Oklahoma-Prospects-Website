@@ -35,14 +35,39 @@ export function chicagoInstant(date: string, time: string) {
   }
   return new Date(guess);
 }
+/**
+ * Facility booking hours in Central Time (minutes after midnight), indexed by
+ * getUTCDay(): 0 = Sunday … 6 = Saturday. This is the single source for cage and
+ * lesson slot generation, the open/closed chip, public hours copy and schema.org.
+ * Coach availability can narrow lesson times further; it can never widen them.
+ */
+export const FACILITY_HOURS: readonly { open: number; close: number }[] = [
+  { open: 12 * 60, close: 20 * 60 }, // Sun 12–8 PM
+  { open: 10 * 60, close: 21 * 60 }, // Mon 10 AM–9 PM
+  { open: 10 * 60, close: 21 * 60 }, // Tue
+  { open: 10 * 60, close: 21 * 60 }, // Wed
+  { open: 10 * 60, close: 21 * 60 }, // Thu
+  { open: 10 * 60, close: 21 * 60 }, // Fri
+  { open: 10 * 60, close: 20 * 60 }, // Sat 10 AM–8 PM
+];
+export function facilityHoursForDay(day: number) {
+  return FACILITY_HOURS[((day % 7) + 7) % 7];
+}
 export function openingMinutes(date: string) {
-  const day = new Date(`${date}T12:00:00Z`).getUTCDay();
-  return day === 0 || day === 6 ? 13 * 60 : 16 * 60;
+  return facilityHoursForDay(new Date(`${date}T12:00:00Z`).getUTCDay()).open;
+}
+export function closingMinutes(date: string) {
+  return facilityHoursForDay(new Date(`${date}T12:00:00Z`).getUTCDay()).close;
+}
+/** "10 AM", "12 PM", "9:30 PM" for minutes after midnight. */
+export function clockLabel(mins: number) {
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h >= 12 ? "PM" : "AM"}`;
 }
 export function slotsFor(date: string, duration: number, now = new Date()) {
   if (!validDate(date) || date < chicagoDate(now) || !Number.isSafeInteger(duration) || duration < 20 || duration > 180) return [];
   const slots: { value: string; label: string }[] = [];
-  for (let start = openingMinutes(date); start + duration <= 20 * 60; start += 30) {
+  for (let start = openingMinutes(date), close = closingMinutes(date); start + duration <= close; start += 30) {
     const h = Math.floor(start / 60), m = start % 60;
     const value = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
     if (chicagoInstant(date, value) <= now) continue;

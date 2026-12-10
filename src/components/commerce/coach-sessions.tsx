@@ -20,8 +20,8 @@ export function CoachSessions() {
       <StaffBookingChanges />
       <h2 className="text-3xl">Paid sessions & assessment completion</h2>
       <p>
-        Complete a session after it ends. Completing an assessment here unlocks the athlete’s
-        ordinary lessons and packages.
+        Complete a session after it ends. Completing an assessment here records it on the athlete’s
+        development file; it is not required before booking.
       </p>
       {error ? (
         <p role="alert" className="text-maroon">

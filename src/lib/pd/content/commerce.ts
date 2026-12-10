@@ -1,4 +1,4 @@
-import { dollars, ASSESSMENT_PRODUCTS } from "@/lib/pricing";
+import { dollars } from "@/lib/pricing";
 /** Verbatim commerce catalog. Do not rewrite. */
 
 export const SERVICES_INIT = [
@@ -270,8 +270,10 @@ export function packageById(id: string) {
   return PACKAGES_INIT.find((row) => row.id === id);
 }
 
+/** No service requires a completed assessment (owner decision 2026-12-10). */
 export function requiresAssessment(row: ServiceInit) {
-  return !ASSESSMENT_PRODUCTS.has(row.id) && row.id !== "s6";
+  void row;
+  return false;
 }
 
 export function coachForDiscipline(discipline: string) {

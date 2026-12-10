@@ -86,10 +86,11 @@ test("resolvePayItem reads cages from the search string", () => {
   assert.deepEqual(item.laneIds, ["1", "5"]);
 });
 
-test("hour lesson is locked until assessment completion", () => {
+test("hour lesson needs no assessment and uses its posted price", () => {
   const item = quoteCheckout({ kind: "lesson", id: "s3" }, catalog, false);
   assert.ok(item);
-  assert.match(item.error || "", /assessment/i);
+  assert.equal(item.error, undefined);
+  assert.equal(item.price, 104);
 });
 
 test("hour lesson with assessment uses its posted price", () => {
@@ -98,15 +99,14 @@ test("hour lesson with assessment uses its posted price", () => {
   assert.equal(item.price, 104);
 });
 
-test("development membership adds $50 only to the first month for an unassessed athlete", () => {
-  const first = quoteCheckout({ kind: "membership", id: "m1" }, catalog, false);
-  assert.ok(first);
-  assert.equal(first.error, undefined);
-  assert.equal(first.price, 297);
-  const open = quoteCheckout({ kind: "membership", id: "m1" }, catalog, true);
-  assert.ok(open);
-  assert.equal(open.error, undefined);
-  assert.equal(open.price, 247);
+test("development membership has no first-month assessment fee", () => {
+  for (const assessed of [false, true]) {
+    const item = quoteCheckout({ kind: "membership", id: "m1" }, catalog, assessed);
+    assert.ok(item);
+    assert.equal(item.error, undefined);
+    assert.equal(item.price, 247);
+    assert.equal(item.lines.some((line) => /assessment/i.test(line.label)), false);
+  }
 });
 
 test("household cage plan is blocked for team use", () => {

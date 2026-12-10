@@ -265,8 +265,8 @@ function AccountHome() {
           accent="Plans, cages, and teams."
           copy={
             profile.assessment_complete
-              ? "Assessment on file. Private 30s and 60s are open."
-              : "No completed assessment is on file yet. Choose an assessment or explore monthly plans. Ordinary lessons and packages unlock after coach-confirmed completion."
+              ? "Assessment on file. Lessons, packages and monthly plans are open."
+              : "Lessons, packages and monthly plans are open. Your first lesson doubles as your assessment, at the normal lesson price."
           }
           image="/brand/training.jpg"
           actions={

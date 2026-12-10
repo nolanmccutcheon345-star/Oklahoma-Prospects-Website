@@ -10,7 +10,10 @@ test('coach picker accepts valid recurring windows and rejects unusable schedule
   assert.equal(coachHasBookingWindow(schedule('Fri–Mon','16:00–17:00'),'coach'),true);
   assert.equal(coachHasBookingWindow(schedule('Tue','19:30–20:00'),'coach'),true);
   assert.equal(coachHasBookingWindow(schedule('Tue','16:00–20:00'),'other'),false);
-  for(const [day,window] of [['Mon','10:00–12:00'],['Sat','12:00–13:00'],['Tue','19:45–20:00'],['Tue','20:00–21:00'],['Tue','18:00–17:00'],['Unknown','16:00–20:00'],['Tue','invalid']])
+  // Facility hours: Mon–Fri 10 AM–9 PM, Sat 10 AM–8 PM, Sun 12–8 PM.
+  for(const [day,window] of [['Mon','10:00–12:00'],['Sat','12:00–13:00'],['Tue','20:00–21:00'],['Sun','12:00–13:00']])
+    assert.equal(coachHasBookingWindow(schedule(day,window),'coach'),true,`${day} ${window}`);
+  for(const [day,window] of [['Mon','08:00–10:00'],['Sun','10:00–12:00'],['Sat','20:00–21:00'],['Tue','21:00–22:00'],['Tue','19:45–20:00'],['Tue','18:00–17:00'],['Unknown','16:00–20:00'],['Tue','invalid']])
     assert.equal(coachHasBookingWindow(schedule(day,window),'coach'),false,`${day} ${window}`);
 });
 
