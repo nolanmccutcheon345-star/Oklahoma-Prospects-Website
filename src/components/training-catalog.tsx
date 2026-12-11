@@ -4,7 +4,7 @@ import { getPublicPeople } from "@/lib/person-api";
 import type { PublicPerson } from "@/lib/person-contracts";
 import { membershipFeatureAppearance } from "@/lib/membership-display";
 import { canPurchase } from "@/lib/purchase-availability";
-import { ASSESSMENT_PRODUCTS, YOUTH_PRODUCTS, formatDollars } from "@/lib/pricing";
+import { YOUTH_PRODUCTS, formatDollars } from "@/lib/pricing";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -89,8 +89,6 @@ export function CatalogAndBook({
         (agePath === "youth" ? YOUTH_PRODUCTS.has(item.id) : !YOUTH_PRODUCTS.has(item.id))),
   );
   const selectedAthlete = athletes.find((a) => a.id === athleteId);
-  // Derived from the selected, server-verified athlete only. A sibling cannot unlock another.
-  const hasAssessment = selectedAthlete?.assessmentComplete === true;
 
   useEffect(() => {
     let active = true;
@@ -121,7 +119,7 @@ export function CatalogAndBook({
         setAthletes([]);
         setAthleteId("");
         setAthleteError(
-          "We could not verify the athlete's assessment status. Reload before booking.",
+          "We could not load your athletes. Reload before booking.",
         );
       })
       .finally(() => {
@@ -165,12 +163,12 @@ export function CatalogAndBook({
       )}
       <FrontDeskHelp />
       {catalog.purchaseAvailability &&
-      !canPurchase(catalog.purchaseAvailability, "lesson", "s1") ? (
+      !canPurchase(catalog.purchaseAvailability, "lesson", "s3") ? (
         <aside role="status" className="mb-6 rounded-xl border border-line p-4">
           <h2 className="text-xl">Online lesson checkout temporarily unavailable</h2>
           <p>
             Lessons and development memberships cannot be purchased online until secure checkout is
-            verified. You can review assessment options below. Cage availability remains on Book.
+            verified. You can review lessons and plans below. Cage availability remains on Book.
           </p>
         </aside>
       ) : null}
@@ -218,7 +216,7 @@ export function CatalogAndBook({
           <h2 className="mt-2 text-3xl">Find my training</h2>
           <p className="mt-2 text-muted">
             Choose your sport, age range and skill. Then select a lesson to review instructors and
-            times. Your athlete’s age and assessment record are verified at checkout.
+            times. Youth lesson age is verified at checkout.
           </p>
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
             <label className="font-semibold">
@@ -264,10 +262,8 @@ export function CatalogAndBook({
           </div>
           <p role="status" className="mt-4 rounded-lg bg-white p-3 text-sm">
             {agePath === "youth"
-              ? "Youth lessons for ages 11 and under do not require an assessment. Choose an available youth lesson below."
-              : hasAssessment
-                ? "Your selected athlete has a completed assessment. Choose a lesson below to continue."
-                : "New to training? Most private lessons require a completed assessment. Eligible monthly plans can begin with an assessment; youth lessons for ages 11 and under do not require one."}
+              ? "Youth lessons are for ages 11 and under. Choose an available youth lesson below."
+              : "New to training? Just book a lesson. Your first lesson doubles as your assessment, at the normal lesson price."}
           </p>
           <div className="mt-3 flex flex-wrap gap-4">
             <a
@@ -292,30 +288,14 @@ export function CatalogAndBook({
         <section
           hidden={agePath === "youth"}
           id="assessments"
-          aria-label="Player assessments"
+          aria-label="New athletes"
           className="mt-8 scroll-mt-40 rounded-2xl bg-ink p-5 text-fg-inverse"
         >
-          <h2 className="text-2xl">Your first step: a player assessment</h2>
+          <h2 className="text-2xl">New here? Start with any lesson.</h2>
           <p className="mt-2 text-fg-soft">
-            Your coach evaluates your current skills and recommends your next steps. Youth lessons
-            for 11U and under are available without an assessment. For other private lessons,
-            complete an assessment, or join an eligible monthly plan with the assessment included as
-            your first session.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            {lessons
-              .filter((item) => ASSESSMENT_PRODUCTS.has(item.id))
-              .map((item) => (
-                <Button asChild key={item.id} className="h-auto min-h-12 max-w-full whitespace-normal text-center">
-                  <Link to="/pay" search={{ kind: "lesson", id: item.id, instructor }}>
-                    View times · {item.name}
-                  </Link>
-                </Button>
-              ))}
-          </div>
-          <p className="mt-3 text-sm text-fg-soft">
-            Already completed an assessment? Select your athlete in the booking section below. If
-            the record is missing, your coach or the office can review it.
+            No separate assessment is required. Your first lesson doubles as your assessment, at the
+            normal lesson price: your coach evaluates your current skills and recommends your next
+            steps. Lessons, packages and monthly plans are all open from day one.
           </p>
         </section>
 
@@ -334,14 +314,14 @@ export function CatalogAndBook({
             </p>
           )}
           <p className="mt-2 mb-5 text-sm text-muted">
-            Explore a discipline, then choose your next session. Youth lessons for 11U and under do
-            not require an assessment. Other private lessons require a completed player assessment.
+            Explore a discipline, then choose your next session. No assessment is required; your
+            first lesson doubles as your assessment, at the normal lesson price.
           </p>
           <div id="lesson-booking" className="mt-6 scroll-mt-40 rounded-xl border border-line p-5">
             <h3 className="text-xl">Ready to book? Choose your athlete.</h3>
             {user && loadingAthletes ? (
               <p role="status" className="mt-3">
-                Checking your athletes and completed assessments…
+                Checking your athletes…
               </p>
             ) : null}
             {athleteError ? (
@@ -380,12 +360,6 @@ export function CatalogAndBook({
                 onChange={setAthleteId}
                 scope={athleteScope(scopeRole)}
               />
-            ) : null}
-            {hasAssessment ? (
-              <p className="mt-3">
-                Assessment completed. Choose View Available Times on a lesson to pick a coach and
-                session time.
-              </p>
             ) : null}
           </div>
           <div
@@ -447,11 +421,6 @@ export function CatalogAndBook({
                       key={item.id}
                       item={item}
                       instructor={instructor}
-                      locked={
-                        !hasAssessment &&
-                        !ASSESSMENT_PRODUCTS.has(item.id) &&
-                        !YOUTH_PRODUCTS.has(item.id)
-                      }
                     />
                   ))}
               </div>
@@ -460,9 +429,8 @@ export function CatalogAndBook({
           <section id="youth-lessons" className="mt-6 rounded-xl bg-paper-2 p-5">
             <h3 className="text-xl">Youth lessons · 11U and under</h3>
             <p className="mt-2 text-sm text-muted">
-              For players age 11 or younger on the lesson date. No new player assessment is
-              required. Choose a youth service above to see assigned instructors and available
-              times.
+              For players age 11 or younger on the lesson date. Choose a youth service above to see
+              assigned instructors and available times.
             </p>
           </section>
         </section>
@@ -476,8 +444,8 @@ export function CatalogAndBook({
           Find a private lesson instead
         </Link>
         <p className="mt-2 text-sm text-muted">
-          Compare coaching formats and choose the right fit. Monthly prices and any applicable
-          first-month assessment fee are shown below.
+          Compare coaching formats and choose the right fit. No assessment fee and no assessment
+          required: your first session doubles as your assessment.
         </p>
         {planGroups.map((group) => {
           const plans = catalog.memberships.filter(group.matches);
@@ -492,9 +460,7 @@ export function CatalogAndBook({
                   <TrainingPlanCard
                     key={plan.id}
                     plan={plan}
-                    hasAssessment={hasAssessment}
                     availability={catalog.purchaseAvailability}
-                    setupFee={catalog.setupFee}
                     checkoutStatus={catalog.checkoutStatus}
                   />
                 ))}
@@ -514,12 +480,12 @@ export function CatalogAndBook({
         </details>
       </section>
 
-      {hasAssessment && view === "lessons" ? (
+      {view === "lessons" ? (
         <>
           <h2 className="mt-12 text-3xl">Session packages</h2>
           <p className="mt-2 text-sm text-muted">
-            A block of lessons after assessment completion. Monthly development includes a written
-            plan, athlete profile, progress tracking, and one-session rollover.
+            A block of lessons to use on your schedule. Monthly development includes a written plan,
+            athlete profile, progress tracking, and one-session rollover.
           </p>
           <div className="mt-4 grid gap-3">
             {catalog.packages.map((pack) => (
@@ -573,7 +539,7 @@ const planGroups = [
   {
     id: "in-person",
     name: "In-Person Training",
-    copy: "Four coached sessions each month. Eligible plans include an assessment-first option with the current first-month assessment fee when no completed assessment is on file.",
+    copy: "Four coached sessions each month. No assessment fee: your first session doubles as your assessment.",
     matches: (p: TrainingPlan) => !groupPlan(p) && !remotePlan(p),
   },
   {
@@ -585,27 +551,22 @@ const planGroups = [
   {
     id: "remote",
     name: "Remote Coaching",
-    copy: "Programming and video feedback for training remotely. A completed assessment is required before enrollment.",
+    copy: "Programming and video feedback for training remotely. No assessment is required to enroll.",
     matches: (p: TrainingPlan) => !groupPlan(p) && remotePlan(p),
   },
 ];
 
 export function TrainingPlanCard({
   plan,
-  hasAssessment,
   availability,
-  setupFee,
   checkoutStatus,
 }: {
   plan: TrainingPlan;
-  hasAssessment: boolean;
   availability: Availability;
-  setupFee: number;
   checkoutStatus: string;
 }) {
   const appearance = membershipFeatureAppearance({ featured: plan.featured });
   const featured = appearance.featured;
-  const assessmentFirst = ["m1", "m2", "m3"].includes(plan.id);
   const ready = canPurchase(availability, "membership", plan.id);
   const benefits = plan.includes.filter((line) => !/^Four (30|60|75)-minute/.test(line));
   const audience =
@@ -637,14 +598,6 @@ export function TrainingPlanCard({
           ? `${plan.lessons} ${groupPlan(plan) ? "group " : "coached "}sessions/month · ${plan.minutes} minutes each`
           : `${plan.remote} video reviews/month · remote programming`}
       </p>
-      {!hasAssessment && assessmentFirst && (
-        <p className="mt-3 text-sm" data-first-month-assessment={plan.id}>
-          Without a completed assessment, first month:{" "}
-          <strong>{formatDollars(plan.price + setupFee)}</strong>, including a one-time{" "}
-          {formatDollars(setupFee)} assessment fee. Your first included session is the assessment;
-          later months are {formatDollars(plan.price)}.
-        </p>
-      )}
       <ul
         className={`mt-3 grid gap-2 pl-4 text-sm list-disc ${featured ? "text-fg-soft" : "text-muted"}`}
       >
@@ -666,7 +619,7 @@ export function TrainingPlanCard({
         )}
       </details>
       <div className="mt-auto pt-4">
-        {(hasAssessment || assessmentFirst) && ready ? (
+        {ready ? (
           <Button
             asChild
             className="h-auto min-h-12 w-full whitespace-normal text-center"
@@ -676,17 +629,6 @@ export function TrainingPlanCard({
               Join {plan.name}
             </Link>
           </Button>
-        ) : ready && !hasAssessment ? (
-          <>
-            <p className="mb-2 text-sm">Assessment required before enrollment.</p>
-            <Button
-              asChild
-              className="h-auto min-h-12 w-full whitespace-normal"
-              variant={featured ? "outline" : "primary"}
-            >
-              <a href="/training#assessments">Book an Assessment</a>
-            </Button>
-          </>
         ) : (
           <p className="text-sm">
             {groupPlan(plan)
@@ -703,11 +645,9 @@ export function TrainingPlanCard({
 
 function ServiceCard({
   item,
-  locked,
   instructor,
 }: {
   item: LessonService;
-  locked: boolean;
   instructor?: string;
 }) {
   return (
@@ -720,9 +660,8 @@ function ServiceCard({
         {item.minutes} min · {item.purpose}
       </p>
       {YOUTH_PRODUCTS.has(item.id) && (
-        <p className="mt-3 text-sm font-semibold">11U & under · No assessment required</p>
+        <p className="mt-3 text-sm font-semibold">11U & under</p>
       )}
-      {locked && <p className="mt-3 text-sm font-semibold">Assessment required before booking.</p>}
       <div className="mt-auto pt-4">
         <Button asChild variant="maroon" className="h-auto min-h-12 w-full whitespace-normal">
           <Link

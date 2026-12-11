@@ -169,7 +169,7 @@ try {
       .getByRole("status")
       .allTextContents()
       .then((x) => x.join(" ")),
-    /do not require an assessment/,
+    /Youth lessons are for ages 11 and under/,
   );
   await page.getByLabel("Sport", { exact: true }).selectOption("softball");
   await page.getByText("No lessons match these choices.", { exact: false }).waitFor();

@@ -138,7 +138,7 @@ function Home({ homepage, journal, people }: { homepage: Awaited<ReturnType<type
             to="/training"
             kicker="Baseball & softball instruction"
             title="Book coaching"
-            body="Find private lessons, player assessments, and monthly development plans."
+            body="Find private lessons, packages, and monthly development plans. No assessment required."
           />
           <MemberPathCard />
           <PathCard

@@ -27,7 +27,7 @@ test('stored youth assignments, renamed services and edited prices feed public c
     await assert.rejects(assertStoredOrderAllowed(sql,{athlete_id:'young',kind:'lesson',product_id:'youth-pitching',snapshot:{kind:'lesson',productId:'youth-pitching',bookingWindow:{start:'2030-10-10T22:00:00Z'}}},{billingHouseholdIds:[],role:'admin'}),/11U/);
     await assert.rejects(gate('older'),/11U/);
     await assert.rejects(gate('unknown'),/date of birth/);
-    await assert.rejects(gate('young','s2'),/Complete your assessment/);
+    assert.equal((await gate('young','s2')).assessed,false); // no assessment gate (owner decision 2026-12-10)
     await assert.rejects(assertAthleteMayPurchase(sql,{athleteId:'young',productId:'youth-pitching',kind:'lesson',billingHouseholdIds:[],role:'parent'}),/not in your household/);
     await sql`insert into club_staff(id,name,email,role,active) values('instructor','Instructor','instructor@example.invalid','coach',true)`;
     await replaceCoachServices(sql,'instructor',[{serviceId:'youth-pitching',profitSplit:60}]);
@@ -42,7 +42,7 @@ test('stored youth assignments, renamed services and edited prices feed public c
     assert.equal(publicCatalog.lessons.find(p=>p.id==='youth-pitching')?.requiresAssessment,false);
     assert.equal(publicCatalog.cages.find(p=>p.id==='individual')?.price,58.25);
     assert.equal(publicCatalog.memberships.find(p=>p.id==='m1')?.price,281.25);
-    assert.equal(publicCatalog.setupFee,27.5);
+    assert.equal(publicCatalog.setupFee,0); // retired first-month assessment fee
     const products=approvedProducts(await sql<Product>`select * from club_services`);
     const input=(id:string,kind:string)=>checkoutInput.parse({requestId:'00000000-0000-4000-8000-000000000001',productId:id,kind,email:'family@example.invalid',name:'Family',consent:true,household:true,laneIds:['1'],duration:60});
     const youth=calculateQuote(input('youth-pitching','lesson'),products.find(p=>p.id==='youth-pitching')!,false,products);
@@ -50,10 +50,9 @@ test('stored youth assignments, renamed services and edited prices feed public c
     const cage=calculateQuote(input('individual','cage'),products.find(p=>p.id==='individual')!,false,products);
     assert.equal(cage.totalCents,5825);
     const member=calculateQuote(input('m1','membership'),products.find(p=>p.id==='m1')!,false,products);
-    assert.equal(member.totalCents,30875);assert.equal(member.regularCents,28125);assert.equal(member.title,'Monthly progress');
-    const noFee=products.map(p=>p.id==='assessment-setup'?{...p,price:0}:p);
-    const freeAssessment=calculateQuote(input('m1','membership'),products.find(p=>p.id==='m1')!,false,noFee);
-    assert.equal(freeAssessment.assessment,true);assert.equal(freeAssessment.duration,75);assert.equal(checkoutLessonService(freeAssessment),'s1');
+    // No first-month assessment fee, even though the legacy assessment-setup row still has a price.
+    assert.equal(member.totalCents,28125);assert.equal(member.regularCents,28125);assert.equal(member.setupCents,0);assert.equal(member.title,'Monthly progress');
+    assert.equal(member.assessment,false);assert.notEqual(checkoutLessonService(member),'s1');assert.notEqual(checkoutLessonService(member),'s9');
     assert.deepEqual(buildPublicCatalog([]).lessons,[],'no stale hardcoded prices during load failure');
   }finally{await db.close();}
 });

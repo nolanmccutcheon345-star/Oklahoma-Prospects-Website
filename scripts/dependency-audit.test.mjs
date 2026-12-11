@@ -2,7 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { evaluateAudit, evaluateCommand, exception } from "./dependency-audit.mjs";
-const lock = readFileSync(new URL("../package-lock.json", import.meta.url), "utf8");
+// The reviewed lockfile the temporary Picomatch exception is pinned to (sha256 d55f011f...).
+// Kept as a fixture so later dependency updates do not change what these exception tests exercise;
+// the live gate in dependency-audit.mjs still hashes the real package-lock.json.
+const lock = readFileSync(new URL("./fixtures/reviewed-dependency-lock.json", import.meta.url), "utf8");
 const now = new Date("2026-11-18T12:00:00Z");
 const advisory = () => ({
   name: "picomatch",

@@ -80,40 +80,42 @@ test("all approved products use independently specified base prices", () => {
   }
 });
 
-test("all ordinary lessons and packages are locked until assessment completion; assessments never get fees", () => {
+test("no lesson, package or membership requires an assessment and none adds an assessment fee", () => {
+  // Owner decision 2026-12-10: the first lesson doubles as the assessment at the normal price.
   for (const id of ["s2", "s3", "s5", "s7", "s8", "s10", "s11", "s12", "p1", "p2", "p3"] as const) {
     const kind = id.startsWith("p") ? "package" : "lesson";
-    assert.throws(
-      () => calculateQuote(request({ productId: id, kind }), product(id, kind), false),
-      /Complete your assessment/,
-    );
-    assert.equal(
-      calculateQuote(request({ productId: id, kind }), product(id, kind), true).setupCents,
-      0,
-    );
+    for (const done of [false, true]) {
+      const quote = calculateQuote(request({ productId: id, kind }), product(id, kind), done);
+      assert.equal(quote.setupCents, 0, id);
+      assert.equal(quote.totalCents, PRICES[id], id);
+    }
   }
   for (const id of ["s1", "s4", "s9"] as const)
     assert.equal(
       calculateQuote(request({ productId: id }), product(id, "lesson"), false).totalCents,
       PRICES[id],
     );
-  for (const id of ["m1", "m2", "m3"] as const) {
-    const first = calculateQuote(request({ productId: id, kind: "membership" }), product(id, "membership"), false, [{...product("m1","fee"),id:"assessment-setup",price:50}]);
-    assert.equal(first.setupCents, 5000, id);
-    assert.equal(first.totalCents, PRICES[id] + 5000, id);
-    assert.equal(first.regularCents, PRICES[id], id);
-    assert.equal(first.duration, 75);
-    assert.equal(first.assessment, true);
-    assert.equal(calculateQuote(request({ productId: id, kind: "membership" }), product(id, "membership"), true).setupCents, 0);
+  const legacyFeeRow = [{ ...product("m1", "fee"), id: "assessment-setup", price: 50 }];
+  for (const id of ["m1", "m2", "m3", "m4", "m5"] as const) {
+    for (const done of [false, true]) {
+      const quote = calculateQuote(request({ productId: id, kind: "membership" }), product(id, "membership"), done, legacyFeeRow);
+      assert.equal(quote.setupCents, 0, id);
+      assert.equal(quote.totalCents, PRICES[id], id);
+      assert.equal(quote.regularCents, PRICES[id], id);
+      assert.equal(quote.assessment, false, id);
+      assert.equal(quote.lines.length, 1, id);
+    }
   }
-  for (const id of ["m4", "m5"] as const)
-    assert.throws(() => calculateQuote(request({ productId: id, kind: "membership" }), product(id, "membership"), false), /Complete your assessment/);
+  // Works with no assessment-setup row at all (the row may be deactivated or removed).
+  assert.equal(calculateQuote(request({ productId: "m1", kind: "membership" }), product("m1", "membership"), false).totalCents, PRICES.m1);
 });
-test("remote enrollment requires assessment and never advertises an unassessed first payment", () => {
-  assert.throws(() => calculateQuote(request({ productId: "m5", kind: "membership" }), product("m5", "membership"), false), /Complete your assessment/);
-  const enrolled = calculateQuote(request({ productId: "m5", kind: "membership" }), product("m5", "membership"), true);
-  assert.equal(enrolled.setupCents, 0);
-  assert.equal(enrolled.totalCents, PRICES.m5);
+test("remote enrollment needs no assessment and no in-facility slot", () => {
+  for (const done of [false, true]) {
+    const enrolled = calculateQuote(request({ productId: "m5", kind: "membership" }), product("m5", "membership"), done);
+    assert.equal(enrolled.setupCents, 0);
+    assert.equal(enrolled.totalCents, PRICES.m5);
+    assert.equal(enrolled.needsSlot, false);
+  }
 });
 test("checkout rejects price, assessment, total and fee tampering", () => {
   for (const field of ["price", "total", "assessed", "hasAssessment", "fee", "role", "userId"])
@@ -167,10 +169,15 @@ test("team rate at three athletes or spaces; fielding cents and duplicate lanes"
 });
 test("hours, weekends, duration, impossible/past dates and passed same-day slots", () => {
   const now = new Date("2026-09-15T21:10:00Z");
+  // Facility hours: Mon–Fri 10 AM–9 PM, Sat 10 AM–8 PM, Sun 12–8 PM (Central).
   assert.equal(slotsFor("2026-09-15", 75, now)[0].value, "16:30");
-  assert.equal(slotsFor("2026-09-15", 75, now).at(-1)?.value, "18:30");
-  assert.equal(slotsFor("2026-09-19", 180, now)[0].value, "13:00");
+  assert.equal(slotsFor("2026-09-15", 75, now).at(-1)?.value, "19:30");
+  assert.equal(slotsFor("2026-09-16", 60, now)[0].value, "10:00");
+  assert.equal(slotsFor("2026-09-16", 60, now).at(-1)?.value, "20:00");
+  assert.equal(slotsFor("2026-09-19", 180, now)[0].value, "10:00");
   assert.equal(slotsFor("2026-09-19", 180, now).at(-1)?.value, "17:00");
+  assert.equal(slotsFor("2026-09-20", 60, now)[0].value, "12:00");
+  assert.equal(slotsFor("2026-09-20", 60, now).at(-1)?.value, "19:00");
   for (const day of ["2026-09-14", "2026-02-30", "2026-13-01", "bad"])
     assert.deepEqual(slotsFor(day, 60, now), []);
   for (const duration of [0, -30, 181, Infinity, 60.5])

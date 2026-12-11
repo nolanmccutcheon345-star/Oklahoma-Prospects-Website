@@ -16,7 +16,8 @@ import {
   verifiedAssessmentOnFile,
 } from "./assessment-gate.server";
 
-test("unassessed athletes can quote only assessment lessons", () => {
+test("no product requires an assessment and no first-month assessment fee is charged", () => {
+  // Owner decision 2026-12-10: first lesson doubles as the assessment at the normal price.
   for (const id of ["s1", "s4", "s9"] as const) {
     const rule = eligibility("lesson", id, false);
     assert.equal(rule.locked, false, id);
@@ -29,22 +30,20 @@ test("unassessed athletes can quote only assessment lessons", () => {
     ["lesson", "s5"],
     ["lesson", "s6"],
     ["package", "p1"],
+    ["membership", "m1"],
+    ["membership", "m2"],
+    ["membership", "m3"],
     ["membership", "m4"],
     ["membership", "m5"],
+    ["cage", "individual"],
+    ["cage-plan", "prospect"],
   ] as const) {
-    const rule = eligibility(kind, id, false);
-    assert.equal(rule.locked, true, id);
-    assert.equal(rule.setupCents, 0, id);
+    for (const done of [false, true]) {
+      const rule = eligibility(kind, id, done, 5000);
+      assert.equal(rule.locked, false, `${kind}:${id}`);
+      assert.equal(rule.setupCents, 0, `${kind}:${id}`);
+    }
   }
-  assert.equal(eligibility("cage", "individual", false).locked, false);
-  assert.equal(eligibility("cage-plan", "prospect", false).locked, false);
-  for (const id of ["m1","m2","m3"]) {
-    assert.equal(eligibility("membership", id, false).locked, false);
-    assert.equal(eligibility("membership", id, false, 5000).setupCents, 5000);
-  }
-  assert.equal(eligibility("membership", "m1", true).locked, false);
-  assert.equal(eligibility("membership", "m1", true).setupCents, 0);
-  assert.equal(eligibility("lesson", "s3", true).locked, false);
   // A client-supplied assessment flag is not part of the checkout contract.
   assert.throws(() => checkoutInput.parse({ assessed: true, hasAssessment: true }));
 });
@@ -92,7 +91,7 @@ function request(extra: Partial<CheckoutInput>): CheckoutInput {
   };
 }
 
-test("server checkout denies bypass, siblings, forged ids, and failed assessment lookups", async () => {
+test("server checkout denies siblings and forged ids, and never requires an assessment", async () => {
   const db = new PGlite();
   const previousSql = (globalThis as { __pgSqlPromise__?: Promise<Sql> }).__pgSqlPromise__;
   try {
@@ -204,16 +203,15 @@ test("server checkout denies bypass, siblings, forged ids, and failed assessment
       }),
       /not in your household/,
     );
-    await assert.rejects(
-      assertAthleteMayPurchase(sql, {
-        athleteId: "kid-b",
-        kind: "package",
-        productId: "p1",
-        billingHouseholdIds: me.billingHouseholdIds,
-        role: "parent",
-      }),
-      /Complete your assessment/,
-    );
+    const unassessedPackage = await assertAthleteMayPurchase(sql, {
+      athleteId: "kid-b",
+      kind: "package",
+      productId: "p1",
+      billingHouseholdIds: me.billingHouseholdIds,
+      role: "parent",
+    });
+    assert.equal(unassessedPackage.athleteId, "kid-b");
+    assert.equal(unassessedPackage.assessed, false);
     const assessedLesson = await assertAthleteMayPurchase(sql, {
       athleteId: "kid-a",
       kind: "lesson",
@@ -249,10 +247,8 @@ test("server checkout denies bypass, siblings, forged ids, and failed assessment
       product_id: "s1",
       snapshot: { kind: "lesson", productId: "s3", assessment: true },
     };
-    await assert.rejects(
-      assertStoredOrderAllowed(sql, tamperedAssessmentFlag, me),
-      /Complete your assessment/,
-    );
+    // Snapshot flags are still not authority, but no product is assessment-locked anymore.
+    await assertStoredOrderAllowed(sql, tamperedAssessmentFlag, me);
     await assert.rejects(
       assertStoredOrderAllowed(
         sql,
@@ -299,13 +295,22 @@ test("server checkout denies bypass, siblings, forged ids, and failed assessment
 
     await inRequest(async () => {
       await assert.rejects(quoteForRequest(request({ productId: "p1", kind: "package" }), true, "parent"), /Add your athlete/);
-      await assert.rejects(quoteForRequest(request({ athleteId: "kid-b", productId: "s3", kind: "lesson", coachId: "gate-coach" }), true, "parent"), /Complete your assessment/);
-      await assert.rejects(quoteForRequest(request({ athleteId: "kid-b", productId: "p1", kind: "package" }), true, "parent"), /Complete your assessment/);
+      // Owner decision 2026-12-10: no assessment gate and no first-month assessment fee.
+      const unassessedLesson = await quoteForRequest(request({ athleteId: "kid-b", productId: "s3", kind: "lesson", coachId: "gate-coach" }), true, "parent");
+      assert.equal(unassessedLesson.athleteId, "kid-b");
+      assert.equal(unassessedLesson.quote.setupCents, 0);
+      assert.equal(unassessedLesson.quote.assessment, false);
+      const unassessedPack = await quoteForRequest(request({ athleteId: "kid-b", productId: "p1", kind: "package" }), true, "parent");
+      assert.equal(unassessedPack.quote.setupCents, 0);
       const firstMember = await quoteForRequest(request({ athleteId: "kid-b", productId: "m1", kind: "membership", coachId: "gate-coach" }), true, "parent");
-      assert.equal(firstMember.quote.setupCents, 5000);
-      assert.equal(firstMember.quote.duration, 75);
-      assert.equal(firstMember.quote.totalCents, firstMember.quote.regularCents + 5000);
-      await assert.rejects(quoteForRequest(request({ athleteId: "kid-b", productId: "m5", kind: "membership" }), true, "parent"), /Complete your assessment/);
+      assert.equal(firstMember.quote.setupCents, 0);
+      assert.equal(firstMember.quote.assessment, false);
+      assert.equal(firstMember.quote.totalCents, firstMember.quote.regularCents);
+      assert.equal(firstMember.quote.lines.some((line) => /assessment/i.test(line.label)), false);
+      const remote = await quoteForRequest(request({ athleteId: "kid-b", productId: "m5", kind: "membership" }), true, "parent");
+      assert.equal(remote.quote.setupCents, 0);
+      assert.equal(remote.quote.needsSlot, false);
+      assert.equal(remote.quote.totalCents, remote.quote.regularCents);
       const openAssessment = await quoteForRequest(request({ athleteId: "kid-b", productId: "s1", kind: "lesson", coachId: "gate-coach" }), true, "parent");
       assert.equal(openAssessment.quote.assessment, true);
       assert.equal(openAssessment.quote.totalCents > 0, true);
@@ -321,6 +326,14 @@ test("server checkout denies bypass, siblings, forged ids, and failed assessment
       await assert.rejects(quoteForRequest(request({ athleteId: "kid-a", productId: "not-a-service", kind: "lesson", coachId: "gate-coach" }), true, "parent"), /unavailable/);
       await assert.rejects(quoteForRequest(request({ athleteId: "kid-a", productId: "s3", kind: "lesson", coachId: "forged-coach" }), true, "parent"), /not assigned/);
       await assert.rejects(quoteForRequest(request({ athleteId: "kid-b", productId: "p1", kind: "package" }), true, "other"), /not in your household/);
+      // Deactivating the assessment services and the retired setup-fee row breaks nothing.
+      await sql`update club_services set active=false where id in ('s1','s4','s9','assessment-setup')`;
+      const afterDeactivation = await quoteForRequest(request({ athleteId: "kid-b", productId: "m1", kind: "membership", coachId: "gate-coach" }), true, "parent");
+      assert.equal(afterDeactivation.quote.setupCents, 0);
+      assert.equal(afterDeactivation.quote.totalCents, afterDeactivation.quote.regularCents);
+      const lessonAfterDeactivation = await quoteForRequest(request({ athleteId: "kid-b", productId: "s3", kind: "lesson", coachId: "gate-coach" }), true, "parent");
+      assert.equal(lessonAfterDeactivation.quote.setupCents, 0);
+      await assert.rejects(quoteForRequest(request({ athleteId: "kid-b", productId: "s1", kind: "lesson", coachId: "gate-coach" }), true, "parent"), /unavailable/);
     });
   } finally {
     (globalThis as { __pgSqlPromise__?: Promise<Sql> }).__pgSqlPromise__ = previousSql;

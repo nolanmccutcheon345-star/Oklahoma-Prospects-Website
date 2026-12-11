@@ -365,7 +365,7 @@ export function CohortEngineCopy({ slice }: { slice: AthleteSlice }) {
       <Empty
         title="No baseline to match."
         copy="Cohort comparison waits on a first measured number. We will not borrow someone else's."
-        action="Book an assessment"
+        action="Book a lesson"
       />
     );
   }
