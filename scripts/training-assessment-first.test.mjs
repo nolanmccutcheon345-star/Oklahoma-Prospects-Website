@@ -11,16 +11,13 @@ test("Train has no inquiry-first CTAs, obsolete first-month fee or exposed OP-1â
   assert.doesNotMatch(page, /navigate\(\{ to: "\/contact"/);
   assert.match(page, /Online lesson checkout temporarily unavailable/);
 });
-test("Train gates lessons, plans and packages on selected athlete, not sibling state", () => {
-  assert.match(page, /const hasAssessment = selectedAthlete\?\.assessmentComplete === true/);
-  assert.match(
-    page,
-    /locked=\{\s*!hasAssessment\s*&&\s*!ASSESSMENT_PRODUCTS\.has\(item\.id\)\s*&&\s*!YOUTH_PRODUCTS\.has\(item\.id\)\s*\}/,
-  );
+test("Train opens lessons, plans and packages without an assessment or setup fee", () => {
+  // Owner decision 2026-12-10: no assessment gate and no first-month assessment fee.
+  assert.doesNotMatch(page, /hasAssessment|setupFee|data-first-month-assessment|ASSESSMENT_PRODUCTS/);
+  assert.doesNotMatch(page, /Assessment required|Book an Assessment|assessment fee\. Your first/i);
+  assert.match(page, /first lesson doubles as your assessment, at the\s+normal lesson price/);
   assert.match(page, /<section[^>]*id="memberships"/);
-  assert.match(page, /data-first-month-assessment/);
-  assert.match(page, /formatDollars\(setupFee\)/);
-  assert.match(page, /hasAssessment && view\s*===\s*"lessons" \? \(\s*<>/);
+  assert.match(page, /\{view === "lessons" \? \(\s*<>/);
   assert.match(page, /getCheckoutContext\(\)/);
   assert.match(page, /canPurchase\(catalog\.purchaseAvailability/);
 });

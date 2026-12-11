@@ -61,8 +61,8 @@ export function SquarePayButton({
         Continue to secure checkout
       </Button>
       <p className="text-center text-xs text-muted">
-        Payment is required to confirm a booking. Prices and assessment eligibility are checked on
-        your account at checkout.
+        Payment is required to confirm a booking. Prices and eligibility are checked on your
+        account at checkout.
       </p>
     </div>
   );

@@ -89,7 +89,7 @@ function Paid() {
                 ? `${formatMoney(amount)} received. Your merchandise order and shipping updates are in My shop orders.`
                 : payment?.eventRegistration
                   ? `${formatMoney(amount)} received. Your player is registered for the event. View sessions and registration details on the Events page.`
-                  : `${formatMoney(amount)} received. Your saved booking and receipt are in your account. An assessment stays incomplete until your coach completes it.`
+                  : `${formatMoney(amount)} received. Your saved booking and receipt are in your account.`
             : status === "payment_review"
               ? payment?.enrollment
                 ? "Your team payment is awaiting reconciliation. Do not pay again. Prospects will confirm the result; no refund or duplicate charge is implied."
@@ -183,8 +183,7 @@ function Paid() {
       </div>
       {!payment?.merchandise && !payment?.enrollment && (
         <p className="mt-5">
-          Payment is required before any booking is confirmed. Your completed assessment remains a
-          separate coach-recorded requirement.
+          Payment is required before any booking is confirmed.
         </p>
       )}
     </main>

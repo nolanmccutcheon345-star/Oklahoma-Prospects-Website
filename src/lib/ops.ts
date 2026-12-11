@@ -382,7 +382,8 @@ export function buildPublicCatalog(rows: ClubService[]): PublicCatalog {
   const cagePlans = active.filter((row) => row.kind === "cage_plan");
 
   return {
-    setupFee: active.find((r) => r.id === "assessment-setup")?.price ?? 0,
+    // The first-month assessment setup fee was retired (owner decision 2026-12-10).
+    setupFee: 0,
     teamPlans: active.filter((r) => r.kind === "team_plan"),
     lessons: lessons.map(toLesson),
     packages: packages.map((r) => ({

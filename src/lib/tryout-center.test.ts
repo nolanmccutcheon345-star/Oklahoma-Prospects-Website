@@ -231,7 +231,7 @@ test("appointments share real occupancy, preserve payments, enforce capacity and
       () =>
         saveCenterAppointmentFor(sql, "coach", {
           ...a,
-          time: "20:00",
+          time: "20:30", // 60 minutes would end after the 9 PM weekday close
           revision: 1,
           actionId: randomUUID(),
         }),

@@ -162,30 +162,11 @@ export function quoteCages(
   };
 }
 
-function needsAssessmentFee(kind: string, id: string): boolean {
-  return kind === "membership" && ["m1","m2","m3"].includes(id);
-}
-
+/** No assessment gate or first-month fee remains (owner decision 2026-12-10). */
 export function applyAssessmentFee(item: PayItem, hasAssessment: boolean, fee = 0): PayItem {
+  void fee;
   if (eligibility(item.kind, item.id, hasAssessment).locked) return { ...item, error: ASSESSMENT_LOCK_MESSAGE };
-  if (hasAssessment) return item;
-  if (!needsAssessmentFee(item.kind, item.id)) return item;
-  const label =
-    item.kind === "membership"
-      ? `No assessment on file · first month +$${fee}`
-      : `No assessment on file · first lesson +$${fee}`;
-  const lines = [...item.lines, moneyLine(label, fee)];
-  const price = item.price + fee;
-  const firstMonth =
-    item.kind === "membership"
-      ? ` First month $${price}, then $${item.price}/mo.`
-      : "";
-  return {
-    ...item,
-    price,
-    lines,
-    detail: `${item.detail}${firstMonth}`,
-  };
+  return item;
 }
 
 export function applyUseRules(item: PayItem, search: PaySearch): PayItem {

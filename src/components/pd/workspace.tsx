@@ -574,12 +574,12 @@ function IntakeDesk({ profile }: { profile: Profile }) {
         <h3 className="mt-2 text-2xl">{profile.assessment_complete ? "Intake on file." : "Intake not started."}</h3>
         <p className="mt-2 text-sm text-muted">
           {profile.assessment_complete
-            ? "Assessment complete. Private 30s and 60s can be paid and booked."
-            : "Health screen, waiver, and the new-player assessment live here next. Book the assessment from Train to open private lessons."}
+            ? "Assessment complete. Lessons, packages and monthly plans are open."
+            : "Health screen, waiver, and the new-player assessment live here next. No separate assessment is needed: your first lesson doubles as your assessment, at the normal lesson price."}
         </p>
         <p className="pd-num mt-3 text-sm text-muted">Athlete: {profile.player_name || profile.name || "—"}</p>
         <Button asChild className="mt-4" variant="outlineDark">
-          <Link to="/training">Book an assessment</Link>
+          <Link to="/training">Book a lesson</Link>
         </Button>
       </div>
     </section>
@@ -720,7 +720,7 @@ function DrillsDesk({
         <Button type="submit">Start {focus} program</Button>
       </form> : <p>Follow the programs and drills assigned by your coach.</p>}
       {programs.length === 0 ? (
-        <Empty text="No program yet." cta="Book an assessment" to="/training" />
+        <Empty text="No program yet." cta="Book a lesson" to="/training" />
       ) : (
         <ul className="mt-3 grid gap-2">
           {programs.map((row) => (

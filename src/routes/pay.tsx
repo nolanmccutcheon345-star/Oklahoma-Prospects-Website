@@ -99,9 +99,7 @@ function PayPage() {
   const enrollmentHelp =
     product?.id === "m4" || product?.id === "s6"
       ? "Small-group enrollment opens when the weekly schedule is published."
-      : product?.id === "m5" && !assessed
-        ? "Contact your coach to arrange a remote assessment before starting remote coaching."
-        : "";
+      : "";
   const locked = product ? eligibility(kind, product.id, assessed).locked : false;
   const scopeNotice = product
     ? checkoutScopeCustomerNotice(context?.square?.checkoutScope, product.kind)
@@ -519,7 +517,7 @@ function PayPage() {
               <Link to="/family" className="underline">
                 Add your athlete in the family portal
               </Link>{" "}
-              before checkout. Assessment history stays with that athlete’s account.
+              before checkout.
             </p>
           ) : null}
           {enrollmentHelp ? (
@@ -530,14 +528,9 @@ function PayPage() {
           {kind!=="cage"&&kind!=="cage-plan"&&<label className="grid gap-1">Lesson sport<select className="rounded-lg border p-3" value={lessonSport} onChange={e=>setLessonSport(e.target.value as "baseball"|"softball"|"")}><option value="">Use player profile (single-sport only)</option><option value="baseball">Baseball</option><option value="softball">Softball</option></select></label>}
           {locked ? (
             <div className="rounded-xl border border-maroon p-4" role="status">
-              <p>
-                Private lessons and packages unlock after a completed New Player Assessment is recorded
-                 for this athlete. An eligible in-person development membership can start first:
-                 the first included lesson is the assessment and the current first-month fee shown in your total
-                 applies. Simply paying for a booking never records assessment completion.
-              </p>
+              <p>This option is not available for this athlete. Choose another lesson or plan.</p>
               <Button className="mt-3" asChild>
-                <Link to="/training">Choose an assessment</Link>
+                <Link to="/training">Browse lessons</Link>
               </Button>
             </div>
           ) : null}
