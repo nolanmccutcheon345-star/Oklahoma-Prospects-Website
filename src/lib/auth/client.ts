@@ -1,6 +1,7 @@
 import { twoFactorClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import { runPreSignInSignOut, runSignOut } from "../../../scripts/sign-out-plan.mjs";
+import { clearAcquisitionOnSignOut } from "@/lib/acquisition";
 import { GROK_PROVIDERS } from "./providers";
 
 /**
@@ -238,6 +239,8 @@ export async function signOut(redirectTo = "/"): Promise<void> {
           if (key.startsWith("op.pd.draft.")) window.sessionStorage.removeItem(key);
         }
         window.localStorage.removeItem("op.pd.education.v1");
+        // Unsaved "how did you hear" / campaign tags must not carry to the next account.
+        clearAcquisitionOnSignOut(window.localStorage);
       } catch { /* storage may be unavailable */ }
       window.location.href = redirectTo;
     },
