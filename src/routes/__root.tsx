@@ -9,6 +9,7 @@ import {
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { AppShell } from "@/components/app-shell";
+import { AcquisitionCapture } from "@/components/acquisition-capture";
 import { LOCAL_BUSINESS_JSONLD } from "@/lib/local-business";
 import { Toaster } from "sonner";
 import appCss from "../styles.css?url";
@@ -63,6 +64,7 @@ function RootDocument() {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(LOCAL_BUSINESS_JSONLD) }}
         />
         <AuthProvider>
+            <AcquisitionCapture />
             <AppShell>
               <Outlet />
             </AppShell>
