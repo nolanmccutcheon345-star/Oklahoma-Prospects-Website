@@ -199,7 +199,8 @@ export function MembershipCard({
           <Button disabled className="mt-auto w-full">
             {availability || checkoutStatus === "error"
               ? "Checkout unavailable"
-              : "Checking checkout…"}
+              : // Availability not known yet (server HTML / first paint): neutral copy.
+                "Sign in to start"}
           </Button>
         )}
       </div>

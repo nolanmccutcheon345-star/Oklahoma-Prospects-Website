@@ -101,12 +101,14 @@ export function JournalCTA({ id }: { id: string }) {
     <aside className="my-10 rounded-2xl bg-ink p-7 text-white">
       <h2 className="text-3xl">Put your next practice on the calendar.</h2>
       <p className="mt-2 text-fg-soft">
-        Explore current cage availability, instruction, and team opportunities.
+        Train at the Prospects Sports Facility in Broken Arrow. Book cage time online, or start
+        private lessons: your first lesson doubles as your assessment, at the normal lesson price.
       </p>
       <div className="mt-5 flex flex-wrap gap-4">
         {[
           ["/book", "Book a cage"],
-          ["/training", "Find instruction"],
+          ["/training", "Book a lesson"],
+          ["/memberships", "Compare cage passes"],
           ["/tryouts", "Explore tryouts"],
         ].map(([href, label]) => (
           <a
@@ -121,6 +123,13 @@ export function JournalCTA({ id }: { id: string }) {
           </a>
         ))}
       </div>
+      <p className="mt-4 text-sm text-fg-soft">
+        Serving families from Broken Arrow, Tulsa, Bixby, Owasso and Jenks.{" "}
+        <a className="underline" href="/serving-tulsa-area">
+          Plan your visit
+        </a>
+        .
+      </p>
     </aside>
   );
 }

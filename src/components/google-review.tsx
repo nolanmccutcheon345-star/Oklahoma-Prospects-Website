@@ -1,6 +1,6 @@
 import { Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CLUB, LINKS } from "@/lib/club";
+import { LINKS } from "@/lib/club";
 import { cn } from "@/lib/utils";
 
 export function GoogleReview({
@@ -29,7 +29,7 @@ export function GoogleReview({
       </div>
       <Button asChild className="mt-4" variant={dark ? "primary" : "maroon"}>
         <a href={LINKS.googleReview} target="_blank" rel="noopener noreferrer">
-          Open the {CLUB.googleListingName} listing
+          Write a Google review
           <span className="sr-only"> (opens in a new tab)</span>
         </a>
       </Button>

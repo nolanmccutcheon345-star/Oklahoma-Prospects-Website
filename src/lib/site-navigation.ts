@@ -35,7 +35,7 @@ export type NavigationItem = NavigationLink | NavigationGroup;
 
 const cageMemberships: NavigationLink = {
   id: "cage-memberships",
-  label: "Cage Memberships",
+  label: "Cage Passes",
   to: "/memberships",
 };
 export const navigationGroups: Record<NavigationGroupId, NavigationGroup> = {
@@ -66,12 +66,13 @@ export const navigationGroups: Record<NavigationGroupId, NavigationGroup> = {
   },
   Memberships: {
     id: "Memberships",
-    label: "Memberships",
+    // Two different products live here: household cage passes and coaching plans.
+    label: "Plans & Passes",
     children: [
       cageMemberships,
       {
         id: "training-memberships",
-        label: "Training Memberships",
+        label: "Coaching Plans",
         to: "/training",
         search: { view: "plans" },
       },
