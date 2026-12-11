@@ -159,6 +159,7 @@ for (const baselineVersion of [66, 76, 79])
             "0124_jose_martin_softball_team_name.sql",
             "0125_prospects_8u_team_name.sql",
             "0129_account_acquisition.sql",
+            "0130_drop_acquisition_landing_path.sql",
           ],
         );
       for (const { name } of late) {

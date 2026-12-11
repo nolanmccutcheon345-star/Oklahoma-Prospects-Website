@@ -10,6 +10,7 @@ CREATE TABLE account_acquisition (
   utm_source text CHECK (utm_source ~ '^[a-z0-9 _.+/:-]{1,100}$'),
   utm_medium text CHECK (utm_medium ~ '^[a-z0-9 _.+/:-]{1,100}$'),
   utm_campaign text CHECK (utm_campaign ~ '^[a-z0-9 _.+/:-]{1,100}$'),
+  landing_path text CHECK (landing_path ~ '^/[A-Za-z0-9/_.-]{0,199}$'),
   first_seen_at timestamptz,
   recorded_at timestamptz NOT NULL DEFAULT now(),
   CHECK (heard_about IS NOT NULL OR utm_source IS NOT NULL OR utm_medium IS NOT NULL OR utm_campaign IS NOT NULL)
