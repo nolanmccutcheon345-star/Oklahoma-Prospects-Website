@@ -165,6 +165,8 @@ export function StaffRoleManagement() {
         <p role={error ? "alert" : "status"}>{error || "Loading authorized staff management…"}</p>
       </section>
     );
+  const currentAssignments = data.assignments.filter((assignment) => assignment.status !== "removed");
+  const activeAccounts = data.accounts.filter((account) => account.account_status === "active");
   const groups = [...new Set(Object.keys(capabilities).map((k) => k.split(".")[0]))];
   return (
     <section
@@ -322,9 +324,9 @@ export function StaffRoleManagement() {
             Choose an account below to see every permission and its public coordinator profile
             settings.
           </p>
-          {data.assignments.length > 0 && (
+          {currentAssignments.length > 0 && (
             <div className="grid gap-2" aria-label="Saved coordinator assignments">
-              {data.assignments.map((assignment) => (
+              {currentAssignments.map((assignment) => (
                 <Button
                   key={`${assignment.user_id}-${assignment.sport}`}
                   variant="outlineDark"
@@ -352,7 +354,7 @@ export function StaffRoleManagement() {
               onChange={(e) => choose(e.target.value, value?.sport || "softball")}
             >
               <option value="">Choose an account</option>
-              {data.accounts.map((a) => (
+              {activeAccounts.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name} · {a.email} · {a.account_status}
                 </option>

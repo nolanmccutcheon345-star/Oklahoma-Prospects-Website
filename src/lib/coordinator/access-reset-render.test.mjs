@@ -19,6 +19,14 @@ test("owner withdrawal UI requires confirmation, submits exact sport revisions a
         name: "Synthetic Staff",
         email: "synthetic@example.invalid",
         role: "parent",
+        account_status: "active",
+      },
+      {
+        id: "former",
+        name: "Synthetic Former Staff",
+        email: "former@example.invalid",
+        role: "parent",
+        account_status: "inactive",
       },
     ],
     assignments: [
@@ -30,6 +38,16 @@ test("owner withdrawal UI requires confirmation, submits exact sport revisions a
         permissions: ["rosters.read"],
         team_ids: [],
         revision: 4,
+        independent_roles: [],
+      },
+      {
+        user_id: "former",
+        sport: "softball",
+        status: "removed",
+        coverage: "sport",
+        permissions: [],
+        team_ids: [],
+        revision: 2,
         independent_roles: [],
       },
     ],
@@ -58,6 +76,7 @@ test("owner withdrawal UI requires confirmation, submits exact sport revisions a
       mocks,
       async ({ host, act, dom }) => {
         globalThis.FormData = dom.window.FormData;
+        assert.doesNotMatch(host.textContent, /Synthetic Former Staff|former@example.invalid/);
         const select = host.querySelector("select");
         await act(async () => {
           select.value = "synthetic";
