@@ -1,3 +1,4 @@
+import { facilityLessonTerms, facilityLessonCoachAllowed } from "../rachael-cage";
 import { z } from "zod";
 import { ASSESSMENT_LOCK_MESSAGE, eligibility } from "../pricing";
 import { BOOKABLE_LANES } from "../club";
@@ -83,6 +84,15 @@ export function calculateQuote(
     !(product.id === "s6" && input.kind === "lesson")
   )
     throw new Error("Product type does not match.");
+  const facility = facilityLessonTerms(input.kind, product.id);
+  if (facility) {
+    if (!facilityLessonCoachAllowed(facility, input.coachId))
+      throw new Error("Choose an instructor assigned to this cage booking option.");
+    if (Math.round(Number(product.price) * 100) !== facility.cents || product.minutes !== facility.minutes)
+      throw new Error("This booking is temporarily unavailable. Contact Front Office.");
+    if (input.discountCode)
+      throw new Error("Discount codes do not apply to this fixed cage price.");
+  }
   // No assessment gate or first-month assessment fee (owner decision 2026-12-10).
   const rule = eligibility(input.kind, product.id, completed);
   if (rule.locked) throw new Error(ASSESSMENT_LOCK_MESSAGE);

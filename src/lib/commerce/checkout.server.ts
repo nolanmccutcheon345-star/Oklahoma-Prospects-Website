@@ -1,3 +1,4 @@
+import { hasFacilityCageForSport, hasOneRachaelCage, isFacilityLesson } from "../rachael-cage";
 import { operationalCoachAvailability } from "../operational-person.server";
 import {
   availableOperationalServices,
@@ -178,7 +179,13 @@ export async function quoteForRequest(
     };
     await requireCoachService(sql, file.coaches, input.coachId, spaceProduct);
     const { lessonResources } = await import("./operations.server");
-    quote.resources = [`coach:${input.coachId}`, ...(await lessonResources(spaceProduct, sql))];
+    const resources = await lessonResources(spaceProduct, sql);
+    if (isFacilityLesson(quote.kind, quote.productId)) {
+      if (!quote.lessonConfig.sport) throw new Error("Choose the athlete’s lesson sport.");
+      if (!hasFacilityCageForSport(resources, quote.lessonConfig.sport))
+        throw new Error("This booking needs one assigned cage for the selected sport. Contact Front Office.");
+    }
+    quote.resources = [`coach:${input.coachId}`, ...resources];
   }
   if (athleteId && quote.needsSlot) quote.resources.push(`athlete:${athleteId}`);
   return { me, quote, athleteId, file };
@@ -211,7 +218,10 @@ export async function publicLessonTimes(input: { productId: string; coachId: str
   const schedule = await operationalCoachAvailability(sql, file.coaches, file.availability);
   await requireCoachService(sql, schedule.coaches, input.coachId, product.id);
   const { lessonResources } = await import("./operations.server");
-  const resources = [`coach:${input.coachId}`, ...(await lessonResources(product.id, sql))];
+  const lanes = await lessonResources(product.id, sql);
+  if (isFacilityLesson(product.kind, product.id) && !hasOneRachaelCage(lanes))
+    return { slots: [], nextAvailable: null };
+  const resources = [`coach:${input.coachId}`, ...lanes];
   const occupied = await appointmentOccupancy(sql, resources, input.date, calendarDay(input.date, NEXT_LESSON_DAYS));
   return availableLessonTimes({
     date: input.date,
@@ -340,6 +350,12 @@ export async function beginCheckout(input: CheckoutInput, verifiedUserId?: strin
       );
       if (quote.kind !== "cage")
         await requireCoachService(tx, file.coaches, input.coachId, checkoutLessonService(quote));
+      if (isFacilityLesson(quote.kind, quote.productId)) {
+        const { lessonResources } = await import("./operations.server");
+        const lanes = await lessonResources(quote.productId, tx);
+        if (!hasFacilityCageForSport(lanes, quote.lessonConfig?.sport) || !quote.resources.includes(lanes[0]))
+          throw new Error("The cage assignment changed. Choose a time again.");
+      }
       const window = validateWindow(input.date, input.time, quote.duration);
       if (
         quote.kind !== "cage" &&

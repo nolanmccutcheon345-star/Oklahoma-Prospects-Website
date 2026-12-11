@@ -111,3 +111,57 @@ test("a successfully loaded directory can report a genuinely unknown instructor"
     },
   );
 });
+
+test("Rachael's regular lessons remain visible next to the cage offer with or without checkout", async () => {
+  const service = {
+    id: "rachael-cage-60",
+    name: "Cage fee",
+    discipline: "Pitching",
+    price: 35,
+    minutes: 60,
+    purpose: "Cage fee only",
+    requiresAssessment: false,
+  };
+  const coach = {
+    ...person,
+    name: "Rachael Blake",
+    coachId: "c-d5ae129775a2e0118a85541172a72fd5",
+    serviceIds: ["s2", service.id],
+  };
+  catalog.lessons.push(service);
+  catalog.purchaseAvailability = { ready: true, scope: "all" };
+  try {
+    await render({ instructor: coach.coachId, initialPeople: [coach] }, async () => [coach],
+      async ({ host }) => {
+        const offer = host.querySelector("#find-training:not([hidden] *)");
+        assert.match(offer?.textContent ?? "", /Book with Coach Rachael/);
+        assert.match(offer?.textContent ?? "", /\$35 pays Prospects for one hour of cage time/);
+        assert.match(offer?.textContent ?? "", /Pay Coach Rachael separately/);
+        assert.match(offer?.textContent ?? "", /No evaluation required/);
+        assert.match(offer?.textContent ?? "", /Choose a Time/);
+        assert.equal(host.querySelector("#assessments:not([hidden] *)"), null);
+        const regular = host.querySelector('[aria-label="Regular lessons"]:not([hidden] *)');
+        assert.deepEqual([...regular.querySelectorAll("li")].map((li) => li.textContent.trim()), [
+          "View times · Fixture Pitching Lesson",
+        ]);
+        assert.equal(host.querySelectorAll("#find-training").length, 1);
+      });
+    catalog.purchaseAvailability = { ready: false, scope: "disabled" };
+    await render({ instructor: coach.coachId, initialPeople: [coach] }, async () => [coach],
+      async ({ host }) => {
+        const offer = host.querySelector("#find-training:not([hidden] *)");
+        assert.match(offer?.textContent ?? "", /\$35 pays Prospects/);
+        assert.match(offer?.textContent ?? "", /Online payment is unavailable/);
+        assert.match(offer?.textContent ?? "", /Choose a Time/);
+        assert.match(host.querySelector('[aria-label="Regular lessons"]:not([hidden] *)')?.textContent ?? "", /View times · Fixture Pitching Lesson/);
+      });
+    await render({ initialPeople: [person, coach] }, async () => [person, coach],
+      async ({ host }) => {
+        assert.doesNotMatch(host.textContent, /Book with Coach Rachael/);
+        assert.match(host.textContent, /Fixture Pitching Lesson/);
+      });
+  } finally {
+    catalog.lessons.pop();
+    delete catalog.purchaseAvailability;
+  }
+});
