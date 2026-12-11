@@ -32,3 +32,6 @@ malformed address does not stop the alert; it directs staff to Front Office.
    mailbox. Never test by replying to a real registration or copying a family's
    details. A provider acceptance alone does not verify inbox delivery. Old mail
    headers cannot be repaired retroactively.
+5. In the isolated test setup, verify a synthetic staff cage confirmation also
+   reaches the controlled staff inbox from the new sender, with no customer
+   Reply-To. Do not create a real facility reservation to test delivery.

@@ -105,6 +105,16 @@ for (const baselineVersion of [66, 76, 79])
       await db.exec("update club_services set detail='preserved preview edit' where id='m1'");
       const before = (await db.query("select * from finance_state order by id")).rows;
       const masterBefore = (await db.query("select * from team_budget_master order by id")).rows;
+      await db.exec(`
+        insert into site_alert_deliveries
+          (id, recipient, audience, subject, body, status, provider_id, first_attempt_at, sent_at)
+        values
+          ('legacy-sent', 'owner@example.invalid', 'owners', 'Sent alert', 'Original sent body',
+           'sent', 'synthetic-provider-id', '2026-11-01 12:00Z', '2026-11-01 12:01Z'),
+          ('legacy-pending', 'owner@example.invalid', 'owners', 'Pending alert', 'Original pending body',
+           'pending', null, null, null)
+      `);
+      const alertsBefore = (await db.query("select * from site_alert_deliveries order by id")).rows;
       const late = entries.filter(
         ({ name }) => Number(netlifyMigrationSlug(name).split("_")[0]) > baselineVersion,
       );
@@ -158,6 +168,7 @@ for (const baselineVersion of [66, 76, 79])
             "0120_facility_blocks.sql",
             "0124_jose_martin_softball_team_name.sql",
             "0125_prospects_8u_team_name.sql",
+            "0126_site_alert_reply_to.sql",
           ],
         );
       for (const { name } of late) {
@@ -170,6 +181,11 @@ for (const baselineVersion of [66, 76, 79])
         entries.length,
       );
       assert.deepEqual((await db.query("select * from finance_state order by id")).rows, before);
+      assert.deepEqual(
+        (await db.query("select * from site_alert_deliveries order by id")).rows,
+        alertsBefore.map((alert) => ({ ...alert, reply_to: null })),
+        "existing site alerts must retain their content and delivery state without a Reply-To",
+      );
       assert.deepEqual(
         (await db.query("select * from team_budget_master order by id")).rows,
         masterBefore,
