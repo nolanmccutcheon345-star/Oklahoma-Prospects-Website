@@ -1,4 +1,4 @@
-import { CLUB, LINKS } from "@/lib/club";
+import { CLUB, FACILITY_GEO, LINKS, SERVICE_AREA } from "@/lib/club";
 
 export const LOCAL_BUSINESS_JSONLD = {
   "@context": "https://schema.org",
@@ -17,6 +17,17 @@ export const LOCAL_BUSINESS_JSONLD = {
     postalCode: "74011",
     addressCountry: "US",
   },
+  geo: {
+    "@type": "GeoCoordinates",
+    latitude: FACILITY_GEO.latitude,
+    longitude: FACILITY_GEO.longitude,
+  },
+  hasMap: LINKS.googleProfile,
+  areaServed: SERVICE_AREA.map((name) => ({
+    "@type": "City",
+    name,
+    containedInPlace: { "@type": "State", name: "Oklahoma" },
+  })),
   openingHoursSpecification: [
     {
       "@type": "OpeningHoursSpecification",
@@ -37,7 +48,7 @@ export const LOCAL_BUSINESS_JSONLD = {
       closes: "20:00",
     },
   ],
-  sameAs: [LINKS.facebook, LINKS.instagram],
+  sameAs: [LINKS.facebook, LINKS.instagram, LINKS.googleProfile],
   brand: {
     "@type": "Brand",
     name: CLUB.name,

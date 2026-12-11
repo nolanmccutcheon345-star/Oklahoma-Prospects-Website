@@ -33,7 +33,8 @@ export function SiteFooter() {
           <ul className="mt-3 grid gap-1 text-sm">
             <li><Link className="inline-flex min-h-11 items-center underline" to="/teams">Teams</Link></li>
             <li><Link className="inline-flex min-h-11 items-center underline" to="/training">Training</Link></li>
-            <li><Link className="inline-flex min-h-11 items-center underline" to="/memberships">Memberships</Link></li>
+            <li><Link className="inline-flex min-h-11 items-center underline" to="/memberships">Cage Passes</Link></li>
+            <li><Link className="inline-flex min-h-11 items-center underline" to="/training" search={{ view: "plans" }}>Coaching Plans</Link></li>
             <li><Link className="inline-flex min-h-11 items-center underline" to="/tryouts">Tryouts</Link></li>
             <li><Link className="inline-flex min-h-11 items-center underline" to="/articles">Articles & News</Link></li>
           </ul>
@@ -51,6 +52,7 @@ export function SiteFooter() {
               </Link>
             </li>
             <li><Link className="inline-flex min-h-11 items-center underline" to="/visits">Check In / Before You Arrive</Link></li>
+            <li><Link className="inline-flex min-h-11 items-center underline" to="/serving-tulsa-area">Serving the Tulsa area</Link></li>
           </ul>
         </nav>
         <nav aria-label="Policies & contact">
@@ -65,6 +67,15 @@ export function SiteFooter() {
           <div className="mt-4">
             <SocialLinks />
           </div>
+          <a
+            className="mt-3 inline-flex min-h-11 items-center text-sm underline"
+            href={LINKS.googleReview}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Leave us a Google review
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
         </nav>
       </div>
     </footer>

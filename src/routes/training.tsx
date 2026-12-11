@@ -19,7 +19,7 @@ export const Route = createFileRoute("/training")({
   head: () =>
     pageHead(
       "/training",
-      "Train & Player Development",
+      "Baseball & Softball Lessons in Broken Arrow",
       `Private coaching, packages, and monthly development at ${CLUB.name}. No assessment required.`,
       false,
     ),

@@ -186,7 +186,7 @@ test("checkout finds next instructor opening, accepts a time, and Train uses dis
         "Book a Lesson",
         "Facility & Rates",
         "Training & Lessons",
-        "Cage Memberships",
+        "Cage Passes",
         "Camps & Clinics",
       ],
     );

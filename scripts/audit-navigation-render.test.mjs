@@ -126,7 +126,7 @@ test("public navigation, sport links and purchase availability agree with the li
     ];
     assert.deepEqual(
       primary.map((a) => a.textContent?.trim()),
-      ["Home", "Teams", "Training", "Memberships", "Facility", "Articles & News"],
+      ["Home", "Teams", "Training", "Plans & Passes", "Facility", "Articles & News"],
     );
     assert.equal(primary.length, 6);
     assert.equal(
@@ -229,7 +229,7 @@ test("public navigation, sport links and purchase availability agree with the li
     assert.equal(menu.querySelector('a[href="/games"], a[href^="/games"]'), null);
     const groupButton = (name) =>
       [...menu.querySelectorAll("button")].find((b) => b.textContent.trim() === name);
-    for (const name of ["Training", "Teams", "Memberships"])
+    for (const name of ["Training", "Teams", "Plans & Passes"])
       assert.equal(groupButton(name).getAttribute("aria-expanded"), "false");
     await act(async () => groupButton("Training").click());
     assert.equal(document.getElementById("site-menu-Training").hidden, false);
@@ -242,17 +242,17 @@ test("public navigation, sport links and purchase availability agree with the li
     assert.equal(
       document.getElementById("site-menu-Training").querySelector('a[href="/memberships"]'),
       null,
-      "Cage Memberships is not repeated under Training",
+      "Cage Passes is not repeated under Training",
     );
-    await act(async () => groupButton("Memberships").click());
+    await act(async () => groupButton("Plans & Passes").click());
     assert.equal(document.getElementById("site-menu-Training").hidden, true);
     const memberships = document.getElementById("site-menu-Memberships");
     assert.equal(memberships.hidden, false);
     assert.equal(
       memberships.querySelector('a[href="/training?view=plans"]').textContent,
-      "Training Memberships",
+      "Coaching Plans",
     );
-    assert.equal(memberships.querySelector('a[href="/memberships"]')?.textContent, "Cage Memberships");
+    assert.equal(memberships.querySelector('a[href="/memberships"]')?.textContent, "Cage Passes");
     assert.equal(
       menu.querySelectorAll('a[href="/facility"]').length,
       1,
@@ -397,8 +397,8 @@ test("public navigation, sport links and purchase availability agree with the li
     assert.doesNotMatch(document.body.textContent, /Tryouts is for baseball and softball/);
     assert.doesNotMatch(document.body.textContent, /Free · request a tryout|Earn a roster spot/);
     assert.equal([...document.querySelectorAll('a[href="/tryouts"]')].length, 3);
-    const listing = document.querySelector('a[href*="Prospects+Sports+Academy"]');
-    assert.match(listing?.textContent ?? "", /Prospects Sports Academy/);
+    const listing = document.querySelector('a[href^="https://search.google.com/local/writereview?placeid=ChIJ"]');
+    assert.match(listing?.textContent ?? "", /Write a Google review/);
     assert.match(document.body.textContent, /Leave a Google review/);
     assert.match(document.body.textContent, /Prospects Sports Facility/);
     state.path = "/training";

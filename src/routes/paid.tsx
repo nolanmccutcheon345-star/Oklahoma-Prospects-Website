@@ -1,4 +1,4 @@
-import { CLUB } from "@/lib/club";
+import { CLUB, LINKS } from "@/lib/club";
 import { pageHead } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -143,6 +143,21 @@ function Paid() {
                 href={`tel:${CLUB.phoneTel}`}
               >
                 Call {CLUB.phoneDisplay}
+              </a>
+              .
+            </p>
+          ) : null}
+          {payment.bookingConfirmed ? (
+            <p className="mt-3 text-sm">
+              Enjoyed a past session with us?{" "}
+              <a
+                className="inline-flex min-h-11 items-center underline"
+                href={LINKS.googleReview}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Leave a Google review
+                <span className="sr-only"> (opens in a new tab)</span>
               </a>
               .
             </p>

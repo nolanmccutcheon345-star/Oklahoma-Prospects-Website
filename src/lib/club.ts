@@ -24,6 +24,18 @@ export const CLUB = {
   coachSteveTel: "+19187602719",
 } as const;
 
+/**
+ * Google Business Profile identifiers for 3804 S Elm Pl Ste A, Broken Arrow, OK 74011.
+ * Verified 2026-12-11 from Google Maps' own place data (listing currently titled
+ * "Oklahoma prospects baseball", owner-claimed). Change only here.
+ */
+export const GOOGLE_PLACE_ID = "ChIJDeQhmweJtocRUW02pJymjAw";
+export const GOOGLE_CID = "904280816894766417";
+/** Address point from the U.S. Census and OpenStreetMap geocoders (agree to 4 decimals). */
+export const FACILITY_GEO = { latitude: 36.0153, longitude: -95.7975 } as const;
+/** Communities the facility serves (no drive-time claims). */
+export const SERVICE_AREA = ["Broken Arrow", "Tulsa", "Bixby", "Owasso", "Jenks"] as const;
+
 export const LINKS = {
   book: "/book",
   bookSchedule: "/book",
@@ -40,8 +52,10 @@ export const LINKS = {
   site: "https://prospectssports.club/",
   facebook: "https://www.facebook.com/ProspectsSportsAcademy/",
   instagram: "https://www.instagram.com/prospectssportsacademy/",
-  googleReview:
-    "https://www.google.com/maps/search/?api=1&query=Prospects+Sports+Academy+3804+S+Elm+Pl+Broken+Arrow+OK",
+  /** Direct "write a review" link for the facility's Google Business Profile. */
+  googleReview: `https://search.google.com/local/writereview?placeid=${GOOGLE_PLACE_ID}`,
+  /** Stable Google Maps link for the Business Profile (customer ID, survives renames). */
+  googleProfile: `https://www.google.com/maps?cid=${GOOGLE_CID}`,
 } as const;
 
 export function smsHref(tel: string, body: string) {
