@@ -11,12 +11,12 @@ import { Button } from "@/components/ui/button";
 import { type LessonService } from "@/lib/catalog";
 import { getCheckoutContext } from "@/lib/commerce/api";
 import { MEMBERSHIP_RULES } from "@/lib/pd";
+import { perSessionPrice, plansCostLessPerSession } from "@/lib/session-value";
 import { useLiveCatalog } from "@/lib/use-catalog";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
 
 import { publicRequest } from "@/lib/public-request";
 import { FrontDeskHelp } from "./front-desk-help";
-import { perSessionPrice, plansCostLessPerSession } from "@/lib/session-value";
 
 export function CatalogAndBook({
   view,
