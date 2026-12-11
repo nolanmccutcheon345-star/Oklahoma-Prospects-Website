@@ -73,7 +73,7 @@ export function VelocityEngineView({ slice }: { slice: AthleteSlice }) {
       <Empty
         title="No velocity on file."
         copy={`We will not invent a number. Radar lives here after the first measured session. Missing: ${missing.join(", ") || "a current velocity reading"}.`}
-        action="Book an assessment"
+        action="Book a lesson"
       />
     );
   }
@@ -332,7 +332,7 @@ export function BookingReschedule({
 export function BookAssessmentLink() {
   return (
     <Button asChild className="mt-4" variant="outlineDark">
-      <Link to="/training">Book an assessment</Link>
+      <Link to="/training">Book a lesson</Link>
     </Button>
   );
 }

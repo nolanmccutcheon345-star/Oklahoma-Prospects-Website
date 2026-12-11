@@ -1,4 +1,3 @@
-import { isRachaelCageLesson } from "./rachael-cage.js";
 import { processingInclusiveCents } from "./processing-prices.js";
 /** Historical seed/test fixtures only. Live prices come exclusively from club_services. */
 export const NET_PRICES = {
@@ -31,27 +30,26 @@ export function formatMoney(cents: number) {
 export function formatDollars(dollars: number) {
   return formatMoney(Math.round(dollars * 100));
 }
-/** Shown when a quote, checkout, or payment is refused for an athlete without a verified assessment. */
+/** Retained for API compatibility; `eligibility` no longer locks any product (owner decision 2026-12-10). */
 export const ASSESSMENT_LOCK_MESSAGE =
-  "Complete your assessment with your coach to unlock regular private lessons and packages. Youth lessons are available without assessment for players 11U and under. In-person development memberships include an assessment-first option.";
+  "This option is not available for this athlete. Choose another lesson or plan, or contact the front office.";
 
-export function eligibility(kind: string, id: string, assessmentCompleted: boolean, firstMonthFeeCents = 0) {
-  const assessment = ASSESSMENT_PRODUCTS.has(id);
-  const recurring = kind === "membership" || id === "s6";
-  const athleteSpecific =
-    kind === "lesson" || kind === "package" || kind === "membership" || id === "s6";
-  // V2: before a verified New Player Assessment, only assessment lessons are eligible.
-  // A membership id that collides with an assessment product is not an assessment lesson.
-  const eligibleAssessment = assessment && kind === "lesson";
-  // In-person plans can enroll before assessment; their first included session
-  // becomes the assessment, with the admin-configured fee in the first month.
-  const assessmentIncludedPlan = kind === "membership" && ["m1", "m2", "m3"].includes(id);
-  const locked = !assessmentCompleted && athleteSpecific && !eligibleAssessment && !(kind === "lesson" && YOUTH_PRODUCTS.has(id)) && !assessmentIncludedPlan && !isRachaelCageLesson(kind, id);
+/**
+ * Owner decision 2026-12-10: no lesson, package or membership requires a completed
+ * assessment, and there is no first-month assessment setup fee. An athlete's first
+ * lesson doubles as the assessment at the normal lesson price. `locked` and
+ * `setupCents` stay in the contract so stored orders and callers keep their shape.
+ * Youth age eligibility is enforced separately (assertYouthAge).
+ */
+export function eligibility(kind: string, id: string, _assessmentCompleted: boolean, _firstMonthFeeCents = 0) {
+  void _assessmentCompleted;
+  void _firstMonthFeeCents;
   return {
-    locked,
-    assessment,
-    // This is charged only with the initial order, not with subscription renewals.
-    setupCents: !assessmentCompleted && assessmentIncludedPlan ? firstMonthFeeCents : 0,
+    locked: false,
+    // Legacy assessment lesson rows (s1/s4/s9) stay bookable while active and still
+    // record a completed assessment; nothing else depends on them.
+    assessment: kind === "lesson" && ASSESSMENT_PRODUCTS.has(id),
+    setupCents: 0,
   };
 }
 export function refundCents(paidCents: number, startsAt: Date, now = new Date()) {

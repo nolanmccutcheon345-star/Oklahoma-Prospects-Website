@@ -15,8 +15,8 @@ export const CLUB = {
   addressLine2: "Broken Arrow, OK 74011",
   city: "Broken Arrow, Oklahoma",
   sports: "Baseball & softball",
-  hoursWeekday: "Mon–Fri · 4–8 PM by booking",
-  hoursWeekend: "Sat–Sun · 1–8 PM by booking",
+  hoursWeekday: "Mon–Fri · 10 AM–9 PM by booking",
+  hoursWeekend: "Sat 10 AM–8 PM · Sun 12–8 PM by booking",
   cancellation:
     "Cancel 48 hours ahead for a full refund. Between 24 and 48 hours: 50% refund. Inside 24 hours: no refund.",
   coachSteve: "Coach Steve",
@@ -340,7 +340,7 @@ export const FAQ = [
   },
   {
     q: "Are you open during the day?",
-    a: "After school, on purpose. Monday–Friday 4–8 PM. Saturday–Sunday 1–8 PM, with a paid booking. Tryout requests are open for all baseball and softball age groups.",
+    a: "Yes. Monday–Friday 10 AM–9 PM, Saturday 10 AM–8 PM and Sunday 12–8 PM, with a paid booking. Lesson times also depend on each coach’s schedule. Tryout requests are open for all baseball and softball age groups.",
   },
   {
     q: "Can I rent more than one cage at the same time?",
@@ -352,7 +352,7 @@ export const FAQ = [
   },
   {
     q: "I’m new. Where do I start?",
-    a: "Book a cage for independent practice. For coaching, start with an assessment or choose a youth lesson for players 11U and under; youth lessons do not require an assessment. See Train for current lesson and monthly-plan prices.",
+    a: "Book a cage for independent practice. For coaching, book any lesson or monthly plan; no assessment is required. Your first lesson doubles as your assessment, at the normal lesson price. See Train for current lesson and monthly-plan prices.",
   },
   {
     q: "What if I need to cancel?",

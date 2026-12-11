@@ -22,8 +22,9 @@ test("Rachael's booking is a one-time 60-minute $35 cage charge without assessme
   assert.equal(quote.recurring, false);
   assert.equal(quote.assessment, false);
   assert.equal(quote.needsSlot, true);
-  assert.equal(eligibility("lesson", "s3", false).locked, true);
-  assert.equal(eligibility("package", product.id, false).locked, true);
+  assert.equal(eligibility("lesson", "s3", false).locked, false);
+  assert.equal(eligibility("package", "p1", false).locked, false);
+  assert.equal(eligibility("membership", "m1", false, 5000).setupCents, 0);
 });
 test("Rejects other coaches, inactive catalog, changed fixed terms and promos", () => {
   assert.throws(() => calculateQuote({ ...input, coachId: "wrong" }, product, false));

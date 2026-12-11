@@ -160,10 +160,6 @@ export async function quoteForRequest(
   if (quote.kind !== "cage" && quote.kind !== "cage-plan" && !athleteId) {
     throw new Error("Add your athlete in the family portal, then select that athlete to continue.");
   }
-  if (quote.productId === "m5" && !completed)
-    throw new Error(
-      "Complete an assessment before starting remote coaching. Contact the coach to arrange a remote assessment.",
-    );
   if (quote.needsSlot && quote.kind !== "cage") {
     const spaceProduct = checkoutLessonService(quote);
     await assertOperationalServiceForNewPurchase(sql, spaceProduct);

@@ -151,8 +151,8 @@ test("Rachael's regular lessons remain visible next to the cage offer with or wi
       async ({ host }) => {
         const offer = host.querySelector("#find-training:not([hidden] *)");
         assert.match(offer?.textContent ?? "", /\$35 pays Prospects/);
-        assert.match(offer?.textContent ?? "", /Online booking is unavailable/);
-        assert.doesNotMatch(offer?.textContent ?? "", /Choose a Time/);
+        assert.match(offer?.textContent ?? "", /Online payment is unavailable/);
+        assert.match(offer?.textContent ?? "", /Choose a Time/);
         assert.match(host.querySelector('[aria-label="Regular lessons"]:not([hidden] *)')?.textContent ?? "", /View times · Fixture Pitching Lesson/);
       });
     await render({ initialPeople: [person, coach] }, async () => [person, coach],

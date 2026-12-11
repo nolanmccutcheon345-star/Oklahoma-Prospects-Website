@@ -55,6 +55,9 @@ test("a simulated paid Rachael booking occupies the coach and one cage for 60 mi
     assert.equal(quote.assessment, false);
     assert.deepEqual(quote.resources, [`coach:${coachId}`, "lane:7", "athlete:athlete"]);
     const date = api.chicagoDate(new Date(Date.now() + 2 * 86400000));
+    const publicInput = { productId, coachId, date };
+    const publicSlots = await api.publicLessonTimes(publicInput);
+    assert.deepEqual(publicSlots.slots.map((slot) => slot.value), ["16:00"]);
     const availability = await api.availableSlots({ ...input, date }, "parent");
     assert.deepEqual(
       availability.slots.map((slot) => slot.value),
@@ -100,6 +103,7 @@ test("a simulated paid Rachael booking occupies the coach and one cage for 60 mi
     );
     assert.equal((await sql`select id from booking_records`).length, 1);
     assert.deepEqual((await api.availableSlots({ ...input, date }, "parent")).slots, []);
+    assert.deepEqual((await api.publicLessonTimes(publicInput)).slots, []);
 
     // Complete an earlier synthetic booking through the same guided-lesson service.
     const past = api.validateWindow("2026-01-12", "16:00", 60, new Date("2026-01-11"));

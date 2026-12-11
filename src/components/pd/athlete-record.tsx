@@ -147,9 +147,9 @@ function RecordView({
           {slice.plans.length === 0 ? (
             <>
               <p className="text-sm text-muted">Plan writes after the assessment.</p>
-              <p className="mt-3 text-sm font-semibold text-maroon">Book an assessment</p>
+              <p className="mt-3 text-sm font-semibold text-maroon">Book a lesson</p>
               <Button asChild className="mt-3 min-h-12" variant="outlineDark">
-                <Link to="/training">Book an assessment</Link>
+                <Link to="/training">Book a lesson</Link>
               </Button>
             </>
           ) : (
@@ -174,7 +174,7 @@ function RecordView({
           <EmptyBlock
             title="No scorecard."
             copy="Ten categories, 0–3. After the assessment, not before."
-            action="Book an assessment"
+            action="Book a lesson"
             to="/training"
           />
         );
@@ -209,7 +209,7 @@ function RecordView({
           <EmptyBlock
             title="No evaluations."
             copy="The family meeting after assessment writes the first one."
-            action="Book an assessment"
+            action="Book a lesson"
             to="/training"
           />
         );
@@ -231,7 +231,7 @@ function RecordView({
           <EmptyBlock
             title="No report card."
             copy="Monthly marks after there is a baseline to mark against."
-            action="Book an assessment"
+            action="Book a lesson"
             to="/training"
           />
         );
@@ -284,7 +284,7 @@ function RecordView({
           <EmptyBlock
             title="No arsenal yet."
             copy="OP-1 and OP-2 only need a fastball and a changeup — after we see the throw."
-            action="Book an assessment"
+            action="Book a lesson"
             to="/training"
           />
         );

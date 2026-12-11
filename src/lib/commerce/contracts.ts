@@ -93,10 +93,8 @@ export function calculateQuote(
     if (input.discountCode)
       throw new Error("Discount codes do not apply to this fixed cage price.");
   }
-  const assessmentFirst = !completed && input.kind === "membership" && ["m1","m2","m3"].includes(product.id);
-  const fee = cages.find(p => p.id === "assessment-setup");
-  if (assessmentFirst && !fee) throw new Error("The first-month assessment fee is unavailable. Contact Front Office.");
-  const rule = eligibility(input.kind, product.id, completed, fee?.active ? Math.round(fee.price * 100) : 0);
+  // No assessment gate or first-month assessment fee (owner decision 2026-12-10).
+  const rule = eligibility(input.kind, product.id, completed);
   if (rule.locked) throw new Error(ASSESSMENT_LOCK_MESSAGE);
   const recurring =
     input.kind === "membership" || input.kind === "cage-plan" || product.id === "s6";
@@ -111,7 +109,7 @@ export function calculateQuote(
     setupCents: rule.setupCents,
     recurring,
     initialBookingUsesCredit: input.kind === "membership" && product.credits > 0,
-    assessment: rule.assessment || assessmentFirst,
+    assessment: rule.assessment,
     duration: product.minutes,
     sessionMinutes: product.minutes,
     credits: product.credits,
@@ -127,11 +125,8 @@ export function calculateQuote(
       (input.kind === "lesson" && product.id !== "s5") ||
       input.kind === "membership",
   };
-  if (assessmentFirst) {
-    quote.duration = product.discipline === "Hitting" ? 60 : 75;
-    quote.lines.push({ label: fee!.name, cents: rule.setupCents });
-  }
-  if (input.kind === "membership" && product.id === "m5" && completed) quote.needsSlot = false;
+  // Remote coaching starts without an in-facility booking; the coach schedules remotely.
+  if (input.kind === "membership" && product.id === "m5") quote.needsSlot = false;
   if (input.kind === "cage-plan" && (!input.household || input.athleteCount > 2))
     throw new Error("Cage passes are for one or two household athletes, never team practices.");
   if (input.kind === "cage") {

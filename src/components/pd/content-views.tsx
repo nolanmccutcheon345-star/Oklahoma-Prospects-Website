@@ -343,7 +343,7 @@ export function PeerBenchmarkView({ slice }: { slice: AthleteSlice }) {
         <p className="text-sm text-muted">
           Published bands attach by sport and age. We will not invent a grade.
         </p>
-        <p className="mt-3 text-sm font-semibold text-maroon">Book an assessment</p>
+        <p className="mt-3 text-sm font-semibold text-maroon">Book a lesson</p>
       </Panel>
     );
   }

@@ -236,7 +236,9 @@ test("cages-lessons scope sells one-time cages and lessons without opening the f
       ),
     );
   }
-  assert.throws(() => checkout("s3", false), /Complete your assessment/);
+  const unassessed = checkout("s3", false);
+  assert.equal(unassessed.setupCents, 0);
+  assert.equal(unassessed.totalCents, PRICES.s3);
   const ordinary = checkout("s3", true);
   assert.equal(ordinary.assessment, false);
   assert.equal(ordinary.recurring, false);

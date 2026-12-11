@@ -202,22 +202,21 @@ test("public navigation, sport links and purchase availability agree with the li
       assert.match(link.getAttribute("aria-label") || link.textContent, /^View (available )?times/i);
     }
     assert.match(document.body.textContent, /Online lesson checkout temporarily unavailable/);
-    assert.match(document.body.textContent, /Most private lessons require a completed assessment/);
-    assert.match(document.body.textContent, /first included session is the assessment/i);
+    // Owner decision 2026-12-10: no assessment gate; first lesson doubles as the assessment.
+    assert.match(document.body.textContent, /first lesson doubles as your assessment, at the normal lesson price/i);
+    assert.doesNotMatch(document.body.textContent, /require[sd]? a completed assessment|Assessment required before/i);
     assert.doesNotMatch(document.querySelector("#main").textContent, /Ask about|OP-[1-7]/i);
     assert.ok(document.querySelectorAll("#memberships article").length > 0);
     assert.match(document.querySelector("#youth-lessons").textContent, /11U and under/);
-    const service = document.querySelector('#assessments a[href="/pay?kind=lesson&id=s1"]');
-    assert.ok(service, "Guests can see assessment times while payment is unavailable");
-    assert.match(service.textContent, /View times.*New Pitcher Assessment/);
+    assert.equal(document.querySelector('#assessments a[href^="/pay"]'), null, "No assessment-first CTA");
     assert.equal(document.querySelector('#memberships a[href^="/pay"]'), null);
     const remote = [...document.querySelectorAll("article")].find((a) =>
       a.textContent.includes("Remote HS Pitching"),
     );
     assert.ok(remote, "Development plans remain visible while remote checkout is gated");
-    assert.match(
+    assert.doesNotMatch(
       document.querySelector("#memberships").textContent,
-      /one-time \$50(?:\.00)? (?:assessment |first-month )?fee/i,
+      /one-time \$\d+(?:\.00)? (?:assessment |first-month )?fee|First month/i,
     );
     const menuTrigger = [...document.querySelectorAll("header button")].find(
       (b) => b.textContent.trim() === "Menu",
@@ -412,8 +411,8 @@ test("public navigation, sport links and purchase availability agree with the li
       "Signed-out families have a real enrollment link",
     );
     assert.ok(
-      document.querySelector('a[href="/pay?kind=lesson&id=s1"]'),
-      "Signed-out families can start assessment checkout",
+      document.querySelector('#lesson-pitching a[href="/pay?kind=lesson&id=s3"]'),
+      "Signed-out families can start ordinary lesson checkout without an assessment",
     );
     assert.doesNotMatch(
       document.querySelector("#main").textContent,
@@ -436,11 +435,10 @@ test("public navigation, sport links and purchase availability agree with the li
     );
     assert.equal(document.querySelector("#tab-catching").getAttribute("aria-selected"), "true");
     assert.equal(document.activeElement.id, "tab-catching");
-    assert.ok(document.querySelector('#assessments a[href="/pay?kind=lesson&id=s1"]'));
     const guestCatching = document.querySelector('#lesson-catching a[href="/pay?kind=lesson&id=s10"]');
     assert.ok(guestCatching, "Guests can browse private lesson times before assessment");
     assert.match(guestCatching.getAttribute("aria-label") || guestCatching.textContent, /^View (available )?times/i);
-    assert.match(document.querySelector("#lesson-catching").textContent, /Assessment required before booking/i);
+    assert.doesNotMatch(document.querySelector("#lesson-catching").textContent, /Assessment required before/i);
     assert.equal(
       document.querySelectorAll('#memberships > section[aria-label="In-Person Training"] article')
         .length,
@@ -488,16 +486,16 @@ test("public navigation, sport links and purchase availability agree with the li
       athlete.value = "sibling";
       athlete.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
     });
-    assert.match(
+    assert.doesNotMatch(
       document.querySelector("#lesson-catching").textContent,
-      /Assessment required before booking/i,
-      "Sibling must not inherit completed assessment",
+      /Assessment required before/i,
+      "An unassessed athlete is not locked out",
     );
-    assert.match(
-      document.querySelector('[data-first-month-assessment="m1"]').textContent,
-      /\$297\.00/,
+    assert.equal(document.querySelector('[data-first-month-assessment="m1"]'), null);
+    assert.ok(
+      document.querySelector('a[href="/pay?kind=membership&id=m5"]'),
+      "Unassessed athlete can enroll in remote coaching",
     );
-    assert.equal(document.querySelector('a[href="/pay?kind=membership&id=m5"]'), null);
     assert.equal(
       document.querySelector('a[href="/pay?kind=membership&id=m4"]'),
       null,

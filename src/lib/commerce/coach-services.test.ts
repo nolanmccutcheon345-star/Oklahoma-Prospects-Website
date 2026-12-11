@@ -88,7 +88,7 @@ test("admin service assignments persist, control exact booking services, and fai
       await coachesWithAvailability(
         sql,
         roster,
-        [{ ...schedules[0], window: "10:00–11:00" }],
+        [{ ...schedules[0], window: "08:00–09:30" }],
         services,
       ),
       [],

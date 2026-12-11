@@ -142,7 +142,7 @@ export function FamilyBilling({ bookingsOnly = false }: { bookingsOnly?: boolean
           </Link>{" "}
           or{" "}
           <Link to="/training" className="underline">
-            choose an assessment
+            book a lesson
           </Link>
           .
         </p>
@@ -275,8 +275,8 @@ export function FamilyBilling({ bookingsOnly = false }: { bookingsOnly?: boolean
             <p key={a.id}>
               {a.name} ·{" "}
               {a.assessment_complete
-                ? "Assessment completed — lessons unlocked"
-                : "Assessment needed — ordinary lessons locked"}
+                ? "Assessment completed"
+                : "No assessment yet — first lesson doubles as the assessment"}
             </p>
           ))}
           <AddAthlete onSaved={load} />

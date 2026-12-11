@@ -20,7 +20,7 @@ export const Route = createFileRoute("/training")({
     pageHead(
       "/training",
       "Train & Player Development",
-      `Assessments, private coaching, packages, and monthly development at ${CLUB.name}.`,
+      `Private coaching, packages, and monthly development at ${CLUB.name}. No assessment required.`,
       false,
     ),
   validateSearch: (
@@ -66,7 +66,7 @@ function TrainingPage({ initialPeople }: { initialPeople: PublicPerson[] | null 
           title="Coaching with purpose. Plans that fit."
           compact
 
-          copy="Find the right training for your athlete. Explore private lessons, player assessments, and monthly development programs for baseball and softball."
+          copy="Find the right training for your athlete. Explore private lessons, packages, and monthly development programs for baseball and softball. Your first lesson doubles as your assessment."
           image="/brand/training.jpg"
           actions={
             <>
