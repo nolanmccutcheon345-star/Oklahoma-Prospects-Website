@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { recordAccountSource } from "@/lib/acquisition-api";
-import { captureFirstTouch, clearAcquisition, pendingAcquisition } from "@/lib/acquisition";
+import { captureFirstTouch, pendingAcquisition, settleAcquisition } from "@/lib/acquisition";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
 
 /**
@@ -30,9 +30,10 @@ export function AcquisitionCapture() {
     if (!pending) return;
     sent.current = user.id;
     recordAccountSource({ data: pending })
-      .then(() => clearAcquisition(storage))
+      .then(() => settleAcquisition(storage, { saved: true }))
       .catch(() => {
         /* keep it for a later visit; attribution is optional */
+        settleAcquisition(storage, { saved: false });
         sent.current = null;
       });
   }, [user]);

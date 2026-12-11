@@ -8,10 +8,11 @@ import {
   acquisitionInput,
   captureFirstTouch,
   clearAcquisition,
-  normalizeLandingPath,
   normalizeUtm,
   pendingAcquisition,
   rememberHeardAbout,
+  settleAcquisition,
+  clearAcquisitionOnSignOut,
 } from "./acquisition";
 import { recordAcquisitionFor } from "./acquisition.server";
 
@@ -42,8 +43,8 @@ test("campaign tags are normalized, limited and stripped of anything personal", 
   assert.equal(normalizeUtm("a".repeat(150))?.length, 100);
   assert.equal(normalizeUtm("<script>"), undefined);
   assert.equal(normalizeUtm("mom@example.com"), undefined);
-  assert.equal(normalizeLandingPath("/book?email=x@example.com#top"), "/book");
-  assert.equal(normalizeLandingPath("https://evil.example/"), undefined);
+  // LOW-1: no landing path is accepted by the strict schema.
+  assert.equal(acquisitionInput.safeParse({ utmSource: "gbp", landingPath: "/player/abc123" }).success, false);
   assert.equal(acquisitionInput.safeParse({}).success, false);
   assert.equal(acquisitionInput.safeParse({ heardAbout: "billboard" }).success, false);
   assert.equal(acquisitionInput.safeParse({ heardAbout: "nextdoor", email: "x" }).success, false);
@@ -68,7 +69,6 @@ test("first touch is kept in first-party storage and never overwritten", () => {
     utmSource: "gbp",
     utmMedium: "organic",
     utmCampaign: "new-hours",
-    landingPath: "/book",
     firstSeenAt: "2026-12-11T18:00:00.000Z",
   });
   assert.doesNotMatch(storage.getItem(ACQUISITION_STORAGE_KEY) ?? "", /a@b\.c/);
@@ -115,4 +115,72 @@ test("an account saves its own source once, only while new", async () => {
   } finally {
     await db.close();
   }
+});
+
+test("no landing path is stored, even from a tagged player or team page (LOW-1)", async () => {
+  const storage = new MemoryStorage() as unknown as Storage;
+  captureFirstTouch(storage, "https://prospectssports.club/player/abc123?utm_source=gbp");
+  const stored = storage.getItem(ACQUISITION_STORAGE_KEY) ?? "";
+  assert.doesNotMatch(stored, /landing|player|abc123/i);
+  const pending = pendingAcquisition(storage);
+  assert.equal(pending?.utmSource, "gbp");
+  assert.equal(pending && "landingPath" in pending, false);
+
+  const db = new PGlite();
+  const wrap = (query: PGlite["query"]): Sql => {
+    const sql = (async (parts: TemplateStringsArray, ...values: unknown[]) =>
+      (await query(parts.reduce((s, p, i) => s + (i ? `$${i}` : "") + p, ""), values)).rows) as Sql;
+    sql.query = (async (text: string, values: unknown[] = []) =>
+      (await query(text, values)).rows) as Sql["query"];
+    sql.transaction = (work) => db.transaction((tx) => work(wrap(tx.query.bind(tx) as PGlite["query"])));
+    return sql;
+  };
+  try {
+    for (const name of (await readdir("migrations")).filter((n) => n.endsWith(".sql")).sort())
+      await db.exec(await readFile("migrations/" + name, "utf8"));
+    const sql = wrap(db.query.bind(db));
+    const columns = await sql<{ column_name: string }>`select column_name from information_schema.columns
+      where table_name='account_acquisition' order by column_name`;
+    assert.deepEqual(columns.map((c) => c.column_name), [
+      "first_seen_at",
+      "heard_about",
+      "recorded_at",
+      "user_id",
+      "utm_campaign",
+      "utm_medium",
+      "utm_source",
+    ]);
+    await sql`insert into "user"(id,email,name,"emailVerified","createdAt","updatedAt") values('qa','qa@example.invalid','QA TEST',true,now(),now())`;
+    assert.deepEqual(await recordAcquisitionFor(sql, "qa", pending!), { recorded: true });
+    assert.doesNotMatch(JSON.stringify(await sql`select * from account_acquisition`), /player|abc123/);
+  } finally {
+    await db.close();
+  }
+});
+
+test("stored source values are cleared after a successful save or on sign-out", () => {
+  const storage = new MemoryStorage() as unknown as Storage;
+  // First new account: tagged visit plus sign-up answer.
+  captureFirstTouch(storage, "https://prospectssports.club/book?utm_source=gbp&utm_campaign=new-hours");
+  rememberHeardAbout(storage, "google_maps");
+  assert.ok(pendingAcquisition(storage));
+  assert.equal(settleAcquisition(storage, { saved: true }), "cleared");
+  assert.equal(storage.getItem(ACQUISITION_STORAGE_KEY), null);
+  // A failed save keeps the values for a later visit.
+  captureFirstTouch(storage, "https://prospectssports.club/?utm_source=facebook");
+  assert.equal(settleAcquisition(storage, { saved: false }), "kept");
+  assert.equal(pendingAcquisition(storage)?.utmSource, "facebook");
+  // Sign-out clears whatever is left, so the next new account on this browser starts clean.
+  clearAcquisitionOnSignOut(storage);
+  assert.equal(pendingAcquisition(storage), null);
+  assert.equal(settleAcquisition(storage, { saved: true }), "nothing");
+  // The next tagged visit after clearing is a fresh first touch.
+  captureFirstTouch(storage, "https://prospectssports.club/?utm_source=nextdoor");
+  assert.equal(pendingAcquisition(storage)?.utmSource, "nextdoor");
+  // A stale entry written by the earlier preview build (with landingPath) drops the path.
+  storage.setItem(
+    ACQUISITION_STORAGE_KEY,
+    JSON.stringify({ utmSource: "gbp", landingPath: "/player/abc123", savedAt: new Date().toISOString() }),
+  );
+  assert.deepEqual(pendingAcquisition(storage), { utmSource: "gbp" });
 });

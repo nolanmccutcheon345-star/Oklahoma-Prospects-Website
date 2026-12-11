@@ -30,14 +30,6 @@ export function normalizeUtm(value: unknown): string | undefined {
   const clean = value.trim().toLowerCase().slice(0, 100);
   return UTM_PATTERN.test(clean) ? clean : undefined;
 }
-const PATH_PATTERN = /^\/[A-Za-z0-9/_.-]{0,199}$/;
-/** Path only (no query or fragment, which could carry personal data). */
-export function normalizeLandingPath(value: unknown): string | undefined {
-  if (typeof value !== "string") return undefined;
-  const path = value.split(/[?#]/)[0].slice(0, 200);
-  return PATH_PATTERN.test(path) ? path : undefined;
-}
-
 const utm = z.string().regex(UTM_PATTERN).optional();
 export const acquisitionInput = z
   .object({
@@ -45,7 +37,6 @@ export const acquisitionInput = z
     utmSource: utm,
     utmMedium: utm,
     utmCampaign: utm,
-    landingPath: z.string().regex(PATH_PATTERN).optional(),
     firstSeenAt: z.string().datetime().optional(),
   })
   .strict()
@@ -102,7 +93,6 @@ export function captureFirstTouch(storage: Storage, href: string, now = new Date
     utmSource: source,
     utmMedium: medium,
     utmCampaign: campaign,
-    landingPath: normalizeLandingPath(url.pathname),
     firstSeenAt: now.toISOString(),
     savedAt: existing?.savedAt ?? now.toISOString(),
   });
@@ -128,7 +118,6 @@ export function pendingAcquisition(storage: Storage): AcquisitionInput | null {
     utmSource: stored.utmSource,
     utmMedium: stored.utmMedium,
     utmCampaign: stored.utmCampaign,
-    landingPath: stored.landingPath,
     firstSeenAt: stored.firstSeenAt,
   };
   const parsed = acquisitionInput.safeParse(
@@ -142,4 +131,21 @@ export function clearAcquisition(storage: Storage) {
   } catch {
     /* ignore */
   }
+}
+
+/**
+ * After the save request finishes: clear the stored values once the server has
+ * answered (saved, or deliberately not recorded, e.g. an older account), so a later
+ * new account on the same browser never inherits them. Keep them only if the
+ * request failed, so a later visit can retry.
+ */
+export function settleAcquisition(storage: Storage, outcome: { saved: boolean }) {
+  if (!pendingAcquisition(storage)) return "nothing" as const;
+  if (!outcome.saved) return "kept" as const;
+  clearAcquisition(storage);
+  return "cleared" as const;
+}
+/** Sign-out: drop any unsaved source values from this shared browser. */
+export function clearAcquisitionOnSignOut(storage: Storage) {
+  clearAcquisition(storage);
 }

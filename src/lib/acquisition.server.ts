@@ -18,9 +18,9 @@ export async function recordAcquisitionFor(sql: Sql, userId: string, raw: Acquis
       ? firstSeen.toISOString()
       : null;
   const rows = await sql<{ user_id: string }>`insert into account_acquisition
-      (user_id,heard_about,utm_source,utm_medium,utm_campaign,landing_path,first_seen_at)
+      (user_id,heard_about,utm_source,utm_medium,utm_campaign,first_seen_at)
     select u.id,${input.heardAbout ?? null},${input.utmSource ?? null},${input.utmMedium ?? null},
-      ${input.utmCampaign ?? null},${input.landingPath ?? null},${firstSeenAt}::timestamptz
+      ${input.utmCampaign ?? null},${firstSeenAt}::timestamptz
     from "user" u
     where u.id=${userId} and u."disabledAt" is null
       and u."createdAt">=now()-make_interval(days=>${ATTRIBUTION_WINDOW_DAYS})
