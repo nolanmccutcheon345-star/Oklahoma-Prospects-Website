@@ -183,7 +183,14 @@ const requestReplyKinds = new Set(["tryout", "team-inquiry", "contact"]);
 const mailbox = z.email().max(254);
 
 function singleReplyAddress(value: unknown) {
-  if (typeof value !== "string" || /[\x00-\x1f\x7f]/.test(value)) return null;
+  if (
+    typeof value !== "string" ||
+    [...value].some((c) => {
+      const code = c.charCodeAt(0);
+      return code < 32 || code === 127;
+    })
+  )
+    return null;
   const checked = mailbox.safeParse(value.trim());
   return checked.success ? checked.data : null;
 }
