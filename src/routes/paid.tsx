@@ -7,6 +7,7 @@ import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { getOrderStatus, submitSquarePayment } from "@/lib/commerce/api";
 import { formatMoney } from "@/lib/pricing";
 import { Button } from "@/components/ui/button";
+import { PlanNudge } from "@/components/plan-nudge";
 export const Route = createFileRoute("/paid")({
   head: () =>
     pageHead(
@@ -148,6 +149,9 @@ function Paid() {
             </p>
           ) : null}
         </section>
+      ) : null}
+      {status === "paid" && payment?.bookingConfirmed && order_id ? (
+        <PlanNudge orderId={order_id} />
       ) : null}
       {payment?.merchandise && (
         <Link
