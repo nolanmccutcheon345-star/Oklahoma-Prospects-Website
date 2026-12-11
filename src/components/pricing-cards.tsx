@@ -91,6 +91,11 @@ export function RentalCards() {
               {formatDollars(rental.price)}
               <span className="ml-1 font-sans text-base font-medium text-muted">{rental.unit}</span>
             </p>
+            {rental.halfHourPrice !== undefined && (
+              <p className="-mt-2 mb-3 text-sm font-semibold text-navy">
+                30 minutes: {formatDollars(rental.halfHourPrice)}
+              </p>
+            )}
             <p className="mb-5 text-base text-muted">
               {rental.summary ||
                 (rental.id === "team"

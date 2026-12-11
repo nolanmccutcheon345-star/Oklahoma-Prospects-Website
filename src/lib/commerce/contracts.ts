@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ASSESSMENT_LOCK_MESSAGE, eligibility } from "../pricing";
 import { BOOKABLE_LANES } from "../club";
+import { cageLineCents } from "../cage-rate";
 import type { AppliedDiscount } from "./discounts";
 
 export const checkoutInput = z
@@ -39,6 +40,8 @@ export type Product = {
   hours: number;
   discipline: string;
   active: boolean;
+  /** Optional owner-set 30-minute cage price (cage rows only). */
+  half_hour_price?: number;
 };
 export type BookedServiceConfig = {service:Product & {lesson_version:number};sport:'baseball'|'softball'|null;source:string;capturedAt?:string};
 export type Quote = {
@@ -133,7 +136,7 @@ export function calculateQuote(
       if (!rate) throw new Error("The rate for this lane is unavailable.");
       return {
         label: `${lane.name} · ${input.duration} min`,
-        cents: Math.round((rate.price * 100 * input.duration!) / 60),
+        cents: cageLineCents(rate.price, input.duration!, rate.half_hour_price),
       };
     });
     quote.resources = ids.map((id) => `lane:${id}`);
