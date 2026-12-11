@@ -56,7 +56,7 @@ export async function checkoutContext(verifiedUserId?: string) {
   const sql = await getSql();
   const file = session ? (await loadDeskForUser(session.id)).data : await readWorkingFile();
   const products =
-    await sql<Product>`select id,kind,name,price,minutes,credits,remote,expires_days,hours,discipline,active from club_services where active = true or id = 'assessment-setup'`;
+    await sql<Product & { extra_json: string | null }>`select id,kind,name,price,minutes,credits,remote,expires_days,hours,discipline,active,extra_json from club_services where active = true or id = 'assessment-setup'`;
   // A failed status lookup is an empty set: every athlete is not assessed.
   const done = session
     ? await householdAssessmentIds(sql, me!.billingHouseholdIds)
@@ -116,7 +116,7 @@ export async function quoteForRequest(
   const products = approvedProducts(
     await availableOperationalServices(
       sql,
-      await sql<Product>`select id,kind,name,price,minutes,credits,remote,expires_days,hours,discipline,active from club_services where active = true or id = 'assessment-setup'`,
+      await sql<Product & { extra_json: string | null }>`select id,kind,name,price,minutes,credits,remote,expires_days,hours,discipline,active,extra_json from club_services where active = true or id = 'assessment-setup'`,
     ),
   );
   const product = products.find((p) => p.id === input.productId);

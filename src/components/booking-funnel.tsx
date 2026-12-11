@@ -113,6 +113,7 @@ export function BookingFunnel({
   useStickyHeight(reviewRef, "--booking-review-height", complete);
   const householdHour =
     catalog.cages.find((row) => row.id === "individual")?.price;
+  const householdHalfHour = catalog.cages.find((row) => row.id === "individual")?.halfHourPrice;
   const teamHour = catalog.cages.find((row) => row.id === "team")?.price;
   const fieldHour = catalog.cages.find((row) => row.id === "field")?.price;
   const dateLabel = dateValid
@@ -205,6 +206,11 @@ export function BookingFunnel({
                 <span className="min-w-0">
                   <span className="block font-display text-xl uppercase">{label}</span>
                   <span className="text-sm">{formatDollars(price)} / cage / hour</span>
+                  {value === "household" && householdHalfHour !== undefined ? (
+                    <span className="block text-sm">
+                      30 minutes: {formatDollars(householdHalfHour)} / cage
+                    </span>
+                  ) : null}
                 </span>
               </label>
             ))}
