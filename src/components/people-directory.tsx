@@ -160,6 +160,10 @@ export function InstructorChoices({ people }: { people: PublicPerson[] | null })
       <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {instructors.map((person) => {
           const name = publicCoachName(person.name);
+          // The homepage card should not advertise Billy for pitching.
+          const specialties = person.coachId === "c-4f7f7f47d1e3d7444f3fd1ab2bd6dccf"
+            ? person.specialties.filter((specialty) => specialty.toLowerCase() !== "pitching")
+            : person.specialties;
           const initials = name.replace(/^Coach\s+/i, "").split(/\s+/).slice(0, 2).map((part) => part[0]).join("");
           return (
             <li key={person.id}>
@@ -175,7 +179,7 @@ export function InstructorChoices({ people }: { people: PublicPerson[] | null })
                 )}
                 <span>
                   <span className="block font-semibold">{name}</span>
-                  <span className="block text-sm text-muted">{person.specialties.join(" · ")}</span>
+                  <span className="block text-sm text-muted">{specialties.join(" · ")}</span>
                   <span className="block text-sm">View lesson times</span>
                 </span>
               </Link>
