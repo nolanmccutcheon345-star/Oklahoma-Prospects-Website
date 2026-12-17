@@ -154,3 +154,30 @@ test("owner corrects an exact old contact only to an already linked verified gua
     await db.close();
   }
 });
+
+test("invitation status recognizes only an exact verified and unrestricted direct guardian link", async () => {
+  const { db, sql } = await enrollmentFixture();
+  try {
+    const linked = async () =>
+      (await teamInvitationWorkspace(sql, "owner", "base")).players[0].guardians[0].linked;
+    assert.equal(await linked(), true, "existing membership still counts");
+    await sql`delete from household_members where user_id='guardian' and household_id='home-guardian'`;
+    await sql`insert into club_households(id,primary_email) values('unrelated-home','other@example.invalid')`;
+    await sql`insert into person_guardian_links(user_id,household_id) values('guardian','unrelated-home')`;
+    assert.equal(await linked(), false, "a different household never counts");
+    await sql`insert into person_guardian_links(user_id,household_id) values('guardian','home-guardian')`;
+    assert.equal(await linked(), true, "a direct link does not require a membership");
+    await sql`update "user" set "emailVerified"=false where id='guardian'`;
+    assert.equal(await linked(), false, "an unverified address never counts");
+    await sql`update "user" set "emailVerified"=true,"disabledAt"=now() where id='guardian'`;
+    assert.equal(await linked(), false, "a disabled account never counts");
+    await sql`update "user" set "disabledAt"=null where id='guardian'`;
+    await sql`update profiles set role='player' where user_id='guardian'`;
+    assert.equal(await linked(), false, "a player profile never counts");
+    await sql`update profiles set role='parent' where user_id='guardian'`;
+    await sql`insert into organization_operational_access(user_id,status,updated_by) values('guardian','active','owner')`;
+    assert.equal(await linked(), false, "a financially restricted account never counts");
+  } finally {
+    await db.close();
+  }
+});

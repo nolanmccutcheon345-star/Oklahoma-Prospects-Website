@@ -99,8 +99,15 @@ export async function teamInvitationWorkspace(sql: Sql, actor: string, teamId: s
         id: string;
         email: string;
       }>`select h.id,lower(trim(u.email)) as email
-      from club_households h join household_members m on m.household_id=h.id join "user" u on u.id=m.user_id join profiles p on p.user_id=u.id
-      where h.id=any(${players.map((p) => p.familyId)}::text[]) and u."emailVerified" and u."disabledAt" is null and p.role<>'player'
+      from club_households h
+      join (
+        select household_id,user_id,false as guardian_only from household_members
+        union all
+        select household_id,user_id,true as guardian_only from person_guardian_links
+      ) m on m.household_id=h.id
+      join "user" u on u.id=m.user_id join profiles p on p.user_id=u.id
+      where h.id=any(${players.map((p) => p.familyId)}::text[]) and u."emailVerified" and u."disabledAt" is null
+      and ((not m.guardian_only and p.role<>'player') or (m.guardian_only and p.role='parent'))
       and not exists(select 1 from organization_operational_access a where a.user_id=u.id and a.financial_restricted)`;
       const published = await publishedTeamPriceInTransaction(tx, teamId);
       return {
