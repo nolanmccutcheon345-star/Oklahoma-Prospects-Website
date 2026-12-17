@@ -105,6 +105,7 @@ export async function teamInvitationWorkspace(sql: Sql, actor: string, teamId: s
       const published = await publishedTeamPriceInTransaction(tx, teamId);
       return {
         name: team.name,
+        canCorrectGuardian: (await enrollmentScope(tx, actor)).owner,
         published: Boolean(published),
         players: players.map((p) => ({
           id: p.id,
@@ -173,4 +174,58 @@ export async function issueTeamInvitation(
     );
     return { id, reused: false };
   });
+}
+
+/** Correct the contact, not the identity. Only an independently verified guardian
+ * already linked to this exact household can become its corrected contact. */
+export async function correctTeamGuardianEmail(
+  sql: Sql,
+  actor: string,
+  data: { teamId: string; playerId: string; email: string; replacement: string },
+) {
+  const input = teamInvitationInput.parse({
+    teamId: data.teamId, playerId: data.playerId, email: data.email,
+  });
+  const replacement = teamInvitationInput.shape.email.parse(data.replacement);
+  if (input.email === replacement) throw Error("Enter a different guardian email.");
+  return secured(sql, actor, "team.guardian.correct", async (tx) => {
+    const { readStoredClub, writeStoredClub } = await import("./club-store.server");
+    const club = await readStoredClub(tx, true);
+    const scope = await enrollmentScope(tx, actor);
+    if (!scope.owner) throw Error("Owner access required to correct a guardian email.");
+    const team = teamAccess(scope, input.teamId);
+    const player = club?.teams.find((t) => t.id === team.id)?.roster.find((p) => p.id === input.playerId);
+    const normalized = (email: string) => email.trim().toLowerCase();
+    const matches = player?.parents.filter((g) => normalized(g.email) === input.email) ?? [];
+    if (!club || club._demo || !player || player.withdrawn || matches.length !== 1 ||
+        player.parents.some((g) => normalized(g.email) === replacement))
+      throw Error("The current roster guardian no longer matches. Refresh and review the record.");
+    if (club.teams.some((t) => t.roster.some((p) =>
+      p !== player && p.familyId === player.familyId &&
+      p.parents.some((g) => normalized(g.email) === input.email))))
+      throw Error("Another roster record uses this household contact. Review both records separately.");
+    const [home] = await tx<{ primary_email: string }>`select primary_email from club_households where id=${player.familyId} for update`;
+    if (!home) throw Error("The selected roster athlete has no saved household.");
+    const [target] = await tx`select u.id from "user" u join profiles p on p.user_id=u.id
+      where lower(trim(u.email))=${replacement} and u."emailVerified" and u."disabledAt" is null
+        and p.role='parent'
+        and not exists(select 1 from organization_operational_access a where a.user_id=u.id and a.financial_restricted)
+        and (exists(select 1 from household_members m where m.household_id=${player.familyId} and m.user_id=u.id)
+          or exists(select 1 from person_guardian_links g where g.household_id=${player.familyId} and g.user_id=u.id))
+      for share of u,p`;
+    if (!target) throw Error("Verify and link the corrected guardian account to this exact household first.");
+    const [old] = await tx`select id from "user" where lower(trim(email))=${input.email}`;
+    if (old) throw Error("The original email belongs to an account. Review access before changing this contact.");
+    if (normalized(home.primary_email) === input.email) {
+      const [collision] = await tx`select id from club_households where lower(trim(primary_email))=${replacement} and id<>${player.familyId}`;
+      if (collision) throw Error("The corrected email is already the primary contact of another household.");
+      await tx`update club_households set primary_email=${replacement} where id=${player.familyId}`;
+    }
+    matches[0].email = replacement;
+    await writeStoredClub(tx, { ...club, _rev: club._rev + 1 }, club._rev);
+    await tx`update club_invites set status='revoked' where family_id=${player.familyId}
+      and lower(trim(email))=${input.email} and role='parent' and status='pending'`;
+    await audit(tx, actor, "team.guardian.correct", player.id, "allowed", {}, team.sport, team.id);
+    return { ok: true as const };
+  }, lockFinancialExecution);
 }

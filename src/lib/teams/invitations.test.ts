@@ -118,3 +118,39 @@ test("team invitation access is scoped, persistent, idempotent, revocable and in
     await db.close();
   }
 });
+
+test("owner corrects an exact old contact only to an already linked verified guardian, without sending", async () => {
+  const { db, sql, club } = await enrollmentFixture();
+  try {
+    const { correctTeamGuardianEmail } = await import("./invitations.server");
+    const input = {
+      teamId: "base", playerId: "base-player",
+      email: "typo@example.invalid", replacement: "guardian@example.invalid",
+    };
+    const player = club.teams.find((t) => t.id === input.teamId)!.roster[0];
+    player.parents[0].email = input.email;
+    await sql`update club_state set payload=${JSON.stringify(club)}::jsonb where id='oklahoma-prospects'`;
+    await sql`update club_households set primary_email=${input.email} where id='home-guardian'`;
+    const invite = await issueTeamInvitation(sql, "owner", {
+      teamId: input.teamId, playerId: input.playerId, email: input.email,
+    });
+    await assert.rejects(correctTeamGuardianEmail(sql, "coach", input), /Owner access/);
+    await assert.rejects(correctTeamGuardianEmail(sql, "owner", {
+      ...input, replacement: "stranger@example.invalid",
+    }), /Verify and link/);
+    await sql`insert into club_households(id,primary_email) values('other-home',${input.replacement})`;
+    await assert.rejects(correctTeamGuardianEmail(sql, "owner", input), /another household/);
+    assert.deepEqual(await sql`select status from club_invites where id=${invite.id}`, [{ status: "pending" }]);
+    await sql`delete from club_households where id='other-home'`;
+    await correctTeamGuardianEmail(sql, "owner", input);
+    const result = await teamInvitationWorkspace(sql, "owner", input.teamId);
+    assert.equal(result.players[0].guardians[0].email, input.replacement);
+    assert.equal(result.players[0].guardians[0].linked, true);
+    assert.deepEqual(await sql`select status from club_invites where id=${invite.id}`, [{ status: "revoked" }]);
+    assert.deepEqual(await sql`select primary_email from club_households where id='home-guardian'`, [{ primary_email: input.replacement }]);
+    assert.equal((await sql`select invitation_id from invitation_delivery`).length, 0);
+    await assert.rejects(correctTeamGuardianEmail(sql, "owner", input), /no longer matches/);
+  } finally {
+    await db.close();
+  }
+});
