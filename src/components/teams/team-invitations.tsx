@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getTeamInvitations, createTeamInvitation } from "@/lib/teams/invitation-api";
+import { getTeamInvitations, createTeamInvitation, updateTeamGuardianEmail } from "@/lib/teams/invitation-api";
 import { InvitationDelivery } from "../invitation-delivery";
 import { Button } from "../ui/button";
 export function TeamInvitations({ teamId }: { teamId: string }) {
@@ -47,6 +47,21 @@ export function TeamInvitations({ teamId }: { teamId: string }) {
       setBusy(false);
     }
   }
+  async function correct(playerId: string, email: string, replacement: string) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await updateTeamGuardianEmail({ data: { teamId, playerId, email, replacement } });
+      setReviewId("");
+      await load();
+      setNotice("Guardian contact corrected. No email was sent and no fees changed.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The contact could not be updated.");
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <details
       className="rounded-xl border border-line bg-white p-4"
@@ -83,6 +98,20 @@ export function TeamInvitations({ teamId }: { teamId: string }) {
                 <p>
                   {g.linked ? "Verified household access linked" : "Household acceptance pending"}
                 </p>
+                {data?.canCorrectGuardian && (
+                  <details>
+                    <summary>Correct guardian email</summary>
+                    <form className="grid gap-2" onSubmit={(event) => {
+                      event.preventDefault();
+                      const replacement = new FormData(event.currentTarget).get("replacement");
+                      if (typeof replacement === "string") void correct(p.id, g.email, replacement);
+                    }}>
+                      <p>Use the verified account already linked to this household. This changes the saved contact and revokes pending invitations to the old email without sending a new one.</p>
+                      <label>Corrected guardian email <input type="email" name="replacement" required maxLength={254} /></label>
+                      <Button type="submit" size="sm" disabled={busy}>Save corrected email</Button>
+                    </form>
+                  </details>
+                )}
                 {g.invitation && (
                   <p>
                     Invitation: {g.invitation.status} · expires{" "}
@@ -101,7 +130,9 @@ export function TeamInvitations({ teamId }: { teamId: string }) {
                     disabled={busy}
                     onClick={() => void invite(p.id, g.email)}
                   >
-                    Create & review invitation
+                    {g.invitation && g.invitation.status !== "accepted"
+                      ? "Reissue & review invitation"
+                      : "Create & review invitation"}
                   </Button>
                 )}
                 {g.invitation && (
