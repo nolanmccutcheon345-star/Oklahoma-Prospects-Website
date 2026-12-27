@@ -279,7 +279,12 @@ export function FamilyBilling({ bookingsOnly = false }: { bookingsOnly?: boolean
                 : "No assessment yet — first lesson doubles as the assessment"}
             </p>
           ))}
-          <AddAthlete onSaved={load} />
+          <AddAthlete
+            onSaved={async () => {
+              setData(await getFamilyBilling());
+              setHistoryPage(0);
+            }}
+          />
           <Link to="/waiver" className="underline">
             Annual waiver
           </Link>

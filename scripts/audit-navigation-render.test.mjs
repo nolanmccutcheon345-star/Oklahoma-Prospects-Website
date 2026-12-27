@@ -34,6 +34,10 @@ test("public navigation, sport links and purchase availability agree with the li
     document: dom.window.document,
     IS_REACT_ACT_ENVIRONMENT: true,
   });
+  // jsdom 27's selector engine can miss quoted hrefs containing query separators.
+  // Compare the exact DOM attribute instead, keeping the original URL and scope assertions.
+  const linkByHref = (container, href) =>
+    (container && [...container.querySelectorAll("a[href]")].find((a) => a.getAttribute("href") === href)) ?? null;
   const state = {
     catalog: { ...(await catalogFixture()), purchaseAvailability: { ready: true, scope: "cages" } },
     path: "/training",
@@ -407,11 +411,11 @@ test("public navigation, sport links and purchase availability agree with the li
       root.render(createElement(ui.AppShell, null, createElement(ui.Training.component))),
     );
     assert.ok(
-      document.querySelector('a[href="/pay?kind=membership&id=m1"]'),
+      linkByHref(document, "/pay?kind=membership&id=m1"),
       "Signed-out families have a real enrollment link",
     );
     assert.ok(
-      document.querySelector('#lesson-pitching a[href="/pay?kind=lesson&id=s3"]'),
+      linkByHref(document.querySelector("#lesson-pitching"), "/pay?kind=lesson&id=s3"),
       "Signed-out families can start ordinary lesson checkout without an assessment",
     );
     assert.doesNotMatch(
@@ -435,7 +439,7 @@ test("public navigation, sport links and purchase availability agree with the li
     );
     assert.equal(document.querySelector("#tab-catching").getAttribute("aria-selected"), "true");
     assert.equal(document.activeElement.id, "tab-catching");
-    const guestCatching = document.querySelector('#lesson-catching a[href="/pay?kind=lesson&id=s10"]');
+    const guestCatching = linkByHref(document.querySelector("#lesson-catching"), "/pay?kind=lesson&id=s10");
     assert.ok(guestCatching, "Guests can browse private lesson times before assessment");
     assert.match(guestCatching.getAttribute("aria-label") || guestCatching.textContent, /^View (available )?times/i);
     assert.doesNotMatch(document.querySelector("#lesson-catching").textContent, /Assessment required before/i);
@@ -474,12 +478,12 @@ test("public navigation, sport links and purchase availability agree with the li
       athlete.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
     });
     assert.ok(
-      document.querySelector('#lesson-catching a[href="/pay?kind=lesson&id=s10"]'),
+      linkByHref(document.querySelector("#lesson-catching"), "/pay?kind=lesson&id=s10"),
       "Assessed athlete can view lesson times",
     );
     assert.equal(document.querySelector('[data-first-month-assessment="m1"]'), null);
     assert.ok(
-      document.querySelector('a[href="/pay?kind=membership&id=m5"]'),
+      linkByHref(document, "/pay?kind=membership&id=m5"),
       "Assessed athlete can enroll in remote coaching",
     );
     await act(async () => {
@@ -493,11 +497,11 @@ test("public navigation, sport links and purchase availability agree with the li
     );
     assert.equal(document.querySelector('[data-first-month-assessment="m1"]'), null);
     assert.ok(
-      document.querySelector('a[href="/pay?kind=membership&id=m5"]'),
+      linkByHref(document, "/pay?kind=membership&id=m5"),
       "Unassessed athlete can enroll in remote coaching",
     );
     assert.equal(
-      document.querySelector('a[href="/pay?kind=membership&id=m4"]'),
+      linkByHref(document, "/pay?kind=membership&id=m4"),
       null,
       "Unpublished group enrollment stays closed",
     );
