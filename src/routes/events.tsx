@@ -6,6 +6,7 @@ import { getTrainingEvents, getEventFamily, startEventCheckout } from "@/lib/tra
 import { submitSquarePayment } from "@/lib/commerce/api";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { SquareCard } from "@/components/commerce/square-card";
+import { AddAthlete } from "@/components/commerce/athletes";
 import { PageHero } from "@/components/page-hero";
 import { TrainingNav } from "@/components/training-nav";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,7 @@ export function EventsPage() {
       Awaited<ReturnType<typeof getPublicOperationalEvents>>
     >([]),
     [error, setError] = useState(""),
+    [operationalError, setOperationalError] = useState(""),
     [family, setFamily] = useState<Awaited<ReturnType<typeof getEventFamily>>>(),
     [selected, setSelected] = useState<Event>(),
     [month, setMonth] = useState(chicagoDate().slice(0, 7)),
@@ -48,15 +50,19 @@ export function EventsPage() {
     [view, setView] = useState<"list" | "calendar">("list");
   useEffect(() => {
     let active = true;
-    Promise.all([getTrainingEvents(), getPublicOperationalEvents()])
-      .then(([r, o]) => {
-        if (active) {
-          setEvents(r);
-          setOperational(o);
-        }
+    getTrainingEvents()
+      .then((r) => {
+        if (active) setEvents(r);
       })
       .catch((e) => {
         if (active) setError(e.message);
+      });
+    getPublicOperationalEvents()
+      .then((r) => {
+        if (active) setOperational(r);
+      })
+      .catch(() => {
+        if (active) setOperationalError("Other calendar events could not load. Camp registrations are unaffected.");
       });
     return () => {
       active = false;
@@ -268,6 +274,7 @@ export function EventsPage() {
             ))}
           </div>
         )}
+        {operationalError && <p role="status">{operationalError}</p>}
         {operational
           .filter(
             (e) =>
@@ -304,11 +311,12 @@ export function EventsPage() {
               </p>
             ) : (
               <EventRegistration
-                key={selected.id}
+                key={selected.id + ":" + user.id}
                 event={selected}
                 family={family}
                 name={user.displayName || ""}
                 email={user.primaryEmail || ""}
+                onAthleteSaved={getEventFamily}
               />
             )}
           </section>
@@ -395,14 +403,18 @@ export function EventRegistration({
   name,
   email,
   onCheckoutPrepared,
+  onAthleteSaved,
 }: {
   event: Event;
   family?: Awaited<ReturnType<typeof getEventFamily>>;
   name: string;
   email: string;
   onCheckoutPrepared?: () => void;
+  onAthleteSaved?: () => Promise<Awaited<ReturnType<typeof getEventFamily>>>;
 }) {
   const [player, setPlayer] = useState(""),
+    [linkedFamily, setLinkedFamily] = useState<Awaited<ReturnType<typeof getEventFamily>>>(),
+    [athleteSaved, setAthleteSaved] = useState(false),
     [consent, setConsent] = useState(false),
     [option, setOption] = useState<"package" | "days">(
       event.pricingMode === "days" || (event.pricingMode === "both" && event.packageOpen === false)
@@ -427,8 +439,9 @@ export function EventRegistration({
   } catch {
     /* A day selection is required before checkout. */
   }
+  const currentFamily = linkedFamily ?? family;
   const ageError = player
-    ? campAgeError(event, family?.players.find((p) => p.id === player)?.birthDate)
+    ? campAgeError(event, currentFamily?.players.find((p) => p.id === player)?.birthDate)
     : "";
   const changeChoice = () => {
     setConsent(false);
@@ -606,15 +619,33 @@ export function EventRegistration({
         </fieldset>
       )}
       <p className="whitespace-pre-wrap">{event.policy}</p>
-      {!family ? (
+      {athleteSaved && <p role="status">Athlete saved. You can continue registration below.</p>}
+      {!currentFamily ? (
         <p>Loading linked players…</p>
-      ) : !family.players.length ? (
-        <p>
-          <a className="inline-flex min-h-11 items-center underline" href="/family">
-            Add a player in your family account
-          </a>
-          , then return to register.
-        </p>
+      ) : !currentFamily.players.length ? (
+        <section className="grid gap-3 rounded-xl border-2 border-maroon p-4" aria-label="Add your athlete">
+          <h3 className="text-xl font-semibold">First, add your athlete</h3>
+          <p>Add your athlete to your family account so you can register for this camp.</p>
+          {onAthleteSaved ? (
+            <AddAthlete
+              initiallyOpen
+              onSaved={async (id) => {
+                const updated = await onAthleteSaved();
+                if (!updated.players.some((p) => p.id === id)) {
+                  throw new Error("Saved athlete is not yet available in your family.");
+                }
+                setLinkedFamily(updated);
+                setPlayer(id);
+                setAthleteSaved(true);
+                changeChoice();
+              }}
+            />
+          ) : (
+            <Button asChild>
+              <a href="/family">Add a player in your family account</a>
+            </Button>
+          )}
+        </section>
       ) : (
         <>
           <label>
@@ -629,7 +660,7 @@ export function EventRegistration({
               }}
             >
               <option value="">Choose your player</option>
-              {family.players.map((p) => (
+              {currentFamily.players.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
