@@ -624,11 +624,18 @@ export function EventRegistration({
         <p>Loading linked players…</p>
       ) : !currentFamily.players.length ? (
         <section className="grid gap-3 rounded-xl border-2 border-maroon p-4" aria-label="Add your athlete">
-          <h3 className="text-xl font-semibold">First, add your athlete</h3>
-          <p>Add your athlete to your family account so you can register for this camp.</p>
+          <h3 className="text-xl font-semibold">No athletes linked to this account yet</h3>
+          <p>
+            Already on a Prospects team or registered for a previous program? Do not add your
+            athlete again. Front Office can help connect your existing record and waiver.
+          </p>
+          <Button asChild variant="outlineDark">
+            <a href="tel:+19189228114">Call Front Office · (918) 922-8114</a>
+          </Button>
+          <h4 className="font-semibold">First time with Prospects?</h4>
+          <p>Only add a new athlete if they do not already have a Prospects record.</p>
           {onAthleteSaved ? (
             <AddAthlete
-              initiallyOpen
               onSaved={async (id) => {
                 const updated = await onAthleteSaved();
                 if (!updated.players.some((p) => p.id === id)) {
@@ -667,6 +674,13 @@ export function EventRegistration({
               ))}
             </select>
           </label>
+          <p className="text-sm">
+            Existing athlete missing from this list? Do not create a duplicate.{" "}
+            <a className="inline-flex min-h-11 items-center underline" href="tel:+19189228114">
+              Call Front Office at (918) 922-8114
+            </a>{" "}
+            for help connecting their existing record.
+          </p>
           {ageError && (
             <p role="alert">
               {ageError}{" "}

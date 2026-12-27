@@ -121,6 +121,9 @@ test("camp registration UI, calendar, and admin event editor use authoritative d
     assert.ok(host.querySelector('[aria-label="Upcoming events calendar"]'));
     await act(async () => button("Upcoming events").click());
     await act(async () => button("Register for This Camp").click());
+    assert.equal(host.querySelector("form"), null);
+    assert.equal(fixture.created, undefined);
+    assert.match(host.textContent, /Existing athlete missing from this list/);
     const choose = host.querySelector("select");
     await act(async () => {
       choose.value = "player";
@@ -131,6 +134,7 @@ test("camp registration UI, calendar, and admin event editor use authoritative d
     await act(async () => button("Continue to secure payment").click());
     assert.equal(fixture.calls.length, 1);
     assert.equal(fixture.calls[0].athleteId, "player");
+    assert.equal(fixture.created, undefined, "linked athlete is reused without creating another record");
     assert.equal(fixture.calls[0].revision, 1);
     assert.match(host.textContent, /Secure payment 4567/);
     await act(async () => root.unmount());
@@ -235,8 +239,13 @@ test("camp registration UI, calendar, and admin event editor use authoritative d
     assert.match(host.textContent, /Summer Skills Clinic/);
     assert.doesNotMatch(host.textContent, /Loading events/);
     await act(async () => button("Register for This Camp").click());
-    assert.match(host.textContent, /First, add your athlete/);
+    assert.match(host.textContent, /No athletes linked to this account yet/);
+    assert.match(host.textContent, /Do not add your athlete again/);
+    assert.ok(host.querySelector('a[href="tel:+19189228114"]'));
+    assert.equal(host.querySelector("form"), null, "existing unlinked families are offered help before adding");
+    assert.equal(fixture.created, undefined);
     assert.equal(button("Continue to secure payment"), undefined);
+    await act(async () => button("Add an athlete").click());
     const form = host.querySelector("form");
     form.elements.name.value = "New Athlete";
     form.elements.birthDate.value = "2018-06-03";
