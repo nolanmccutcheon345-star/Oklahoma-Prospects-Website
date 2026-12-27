@@ -51,6 +51,7 @@ const mocks = {
   "@/lib/auth/use-current-user": `export const useCurrentUserState=()=>({user:window.fixtureUser,isPending:false});export const useCurrentUser=()=>window.fixtureUser;`,
   "@/lib/thanksgiving-camp-api": `export const getThanksgivingCamp=async()=>window.fixtureCamp;`,
   "@/lib/training-events-api": `export const getTrainingEvents=async()=>window.fixtureCamp.events;export const getEventFamily=async()=>({players:[{id:'synthetic-younger',name:'Synthetic Younger',birthDate:'2018-01-01'},{id:'synthetic-older',name:'Synthetic Older',birthDate:'2014-01-01'}],registrations:[],operationalEnrollments:[]});export const startEventCheckout=async({data})=>{window.checkoutCalls.push(data);return {orderId:'synthetic-order',totalCents:data.option==='package'||data.dates?.length===3?12000:data.dates.length*4500,holdUntil:new Date(Date.now()+600000).toISOString(),square:{environment:'sandbox'}};};`,
+  "@/lib/portal-api": `export const createAthlete=async()=>{throw new Error("Existing athlete camp fixture must not create a player");};`,
   "@/lib/commerce/api": `export const submitSquarePayment=async()=>({url:'',declined:false,message:'Synthetic payment accepted'});`,
   "@/lib/coordinator/organization-events-api": `export const getPublicOperationalEvents=async()=>[];`,
   "@/components/commerce/square-card": `import React from 'react';export const SquareCard=({amountCents,onToken})=>React.createElement('button',{onClick:async()=>{await onToken('synthetic-token','synthetic-attempt');window.paymentCompleted=true;}},'Synthetic secure payment '+amountCents);`,
