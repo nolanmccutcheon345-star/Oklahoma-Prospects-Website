@@ -182,7 +182,10 @@ test("event schedules use exact cents, Chicago calendar dates, leap days and fix
   );
 });
 
-test("persisted defaults propagate atomically; published offers, accepted agreements and payments stay fixed", async () => {
+test("persisted defaults propagate atomically; published offers, accepted agreements and payments stay fixed", async (context) => {
+  // The fixture publishes before its fixed 2026-12-24 initial installment.
+  // Past-due review remains separately covered above using an explicit later date.
+  context.mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-01T12:00:00Z") });
   const db = new PGlite();
   const wrap = (query: PGlite["query"]): Sql => {
     const sql = (async (parts: TemplateStringsArray, ...values: unknown[]) =>
