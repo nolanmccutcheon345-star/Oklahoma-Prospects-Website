@@ -6,11 +6,13 @@ import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
 import { JSDOM } from "jsdom";
 test("camp registration UI, calendar, and admin event editor use authoritative data", async () => {
+  const previousFormData = globalThis.FormData;
   const dom = new JSDOM('<div id="root"></div>', { url: "https://fixture.invalid/events" });
   Object.assign(globalThis, {
     window: dom.window,
     document: dom.window.document,
     HTMLElement: dom.window.HTMLElement,
+    FormData: dom.window.FormData,
     IS_REACT_ACT_ENVIRONMENT: true,
   });
   dom.window.HTMLElement.prototype.scrollIntoView = () => {};
@@ -56,12 +58,13 @@ test("camp registration UI, calendar, and admin event editor use authoritative d
   globalThis.__eventsFixture = fixture;
   const mocks = {
     "@/lib/thanksgiving-camp-api": `export const createThanksgivingDrafts=async()=>({created:true});`,
-    "@/lib/coordinator/organization-events-api": `export const getPublicOperationalEvents=async()=>[{id:"unpriced",name:"Office enrolled camp",description:"Public office camp",sessions:[]}];`,
+    "@/lib/coordinator/organization-events-api": `export const getPublicOperationalEvents=async()=>globalThis.__eventsFixture.operationalPromise ?? [{id:"unpriced",name:"Office enrolled camp",description:"Public office camp",sessions:[]}];`,
+    "@/lib/portal-api": `export const createAthlete=async({data})=>{globalThis.__eventsFixture.created=data;return {id:"new-athlete"};};`,
     "@tanstack/react-router": `import React from 'react';export const createFileRoute=()=>()=>({});export const Link=({children,to,...p})=>React.createElement('a',{href:to},children);`,
     "@/lib/auth/use-current-user": `export const useCurrentUser=()=>({id:'parent',displayName:'Parent',primaryEmail:'parent@example.invalid'});`,
     "@/components/commerce/square-card": `import React from 'react';export const SquareCard=({amountCents})=>React.createElement('p',null,'Secure payment '+amountCents);`,
     "@/lib/commerce/api": `export const submitSquarePayment=async()=>({});`,
-    "@/lib/training-events-api": `export const getTrainingEvents=async()=>globalThis.__eventsFixture.events;export const getEventFamily=async()=>globalThis.__eventsFixture.family;export const startEventCheckout=async({data})=>{globalThis.__eventsFixture.calls.push(data);return {orderId:'order',totalCents:4567,holdUntil:'2030-06-01',square:{}}};export const getEventOffice=async()=>({events:globalThis.__eventsFixture.events,registrations:[],coaches:[{id:'coach',name:'Assigned Coach'}]});export const saveEvent=async({data})=>{globalThis.__eventsFixture.saved.push(data);return {...data,revision:data.revision+1};};`,
+    "@/lib/training-events-api": `export const getTrainingEvents=async()=>globalThis.__eventsFixture.events;export const getEventFamily=async()=>globalThis.__eventsFixture.familyPromise ?? globalThis.__eventsFixture.family;export const startEventCheckout=async({data})=>{globalThis.__eventsFixture.calls.push(data);return {orderId:'order',totalCents:4567,holdUntil:'2030-06-01',square:{}}};export const getEventOffice=async()=>({events:globalThis.__eventsFixture.events,registrations:[],coaches:[{id:'coach',name:'Assigned Coach'}]});export const saveEvent=async({data})=>{globalThis.__eventsFixture.saved.push(data);return {...data,revision:data.revision+1};};`,
   };
   const out = resolve("artifacts/events-render.mjs");
   await mkdir("artifacts", { recursive: true });
@@ -213,9 +216,51 @@ test("camp registration UI, calendar, and admin event editor use authoritative d
     await act(async () => button("Continue to secure payment").click());
     assert.equal(fixture.calls.at(-1).option, "days");
     assert.deepEqual(fixture.calls.at(-1).dates, ["2030-06-03", "2030-06-07"]);
+
+    await act(async () => root.unmount());
+    root = createRoot(host);
+    fixture.events = [event];
+    fixture.family = { players: [], registrations: [], operationalEnrollments: [] };
+    let finishOperational;
+    fixture.operationalPromise = new Promise((resolve) => (finishOperational = resolve));
+    await act(async () => root.render(createElement(EventsPage)));
+    assert.match(host.textContent, /Summer Skills Clinic/);
+    assert.doesNotMatch(host.textContent, /Loading events/);
+    await act(async () => button("Register for This Camp").click());
+    assert.match(host.textContent, /First, add your athlete/);
+    assert.equal(button("Continue to secure payment"), undefined);
+    const form = host.querySelector("form");
+    form.elements.name.value = "New Athlete";
+    form.elements.birthDate.value = "2018-06-03";
+    form.elements.sport.value = "baseball";
+    form.elements.throws.value = "R";
+    form.elements.bats.value = "L";
+    let finishFamily;
+    fixture.familyPromise = new Promise((resolve) => (finishFamily = resolve));
+    await act(async () =>
+      form.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true })),
+    );
+    assert.equal(fixture.created.name, "New Athlete");
+    assert.match(host.textContent, /Athlete saved successfully/);
+    assert.doesNotMatch(host.textContent, /Saving…/);
+    await act(async () =>
+      finishFamily({
+        players: [{ id: "new-athlete", name: "New Athlete", birthDate: "2018-06-03" }],
+        registrations: [],
+        operationalEnrollments: [],
+      }),
+    );
+    assert.match(host.textContent, /Athlete saved. You can continue registration/);
+    assert.equal(host.querySelector("select").value, "new-athlete");
+    assert.equal(button("Continue to secure payment").disabled, true);
+    await act(async () => host.querySelector("input[type=checkbox]").click());
+    await act(async () => button("Continue to secure payment").click());
+    assert.equal(fixture.calls.at(-1).athleteId, "new-athlete");
+    await act(async () => finishOperational([]));
   } finally {
     await act(async () => root.unmount());
     dom.window.close();
+    globalThis.FormData = previousFormData;
     delete globalThis.__eventsFixture;
     await rm(out, { force: true });
   }
