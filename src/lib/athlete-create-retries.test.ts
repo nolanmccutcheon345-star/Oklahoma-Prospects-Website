@@ -54,6 +54,20 @@ test('identical athlete retries succeed; changed details cannot reuse a request'
       assert.equal((await sql`select id from club_athletes where id=${first.id}`).length,1);
       assert.equal((await sql<{name:string}>`select name from club_athletes where id=${first.id}`)[0].name,'New Athlete');
       await assert.rejects(addAthlete('parent',{...input,requestId:'invalid'}));
+
+      // A first-time camp parent has no roster association or pre-existing athlete.
+      await sql`insert into "user"(id,email,name,"emailVerified","createdAt","updatedAt") values('camp-parent','camp-parent@example.invalid','Camp Parent',true,now(),now())`;
+      await sql`insert into profiles(user_id,email,name,role) values('camp-parent','camp-parent@example.invalid','Camp Parent','parent')`;
+      const { eventFamily } = await import("./training-events.server");
+      assert.deepEqual((await eventFamily(sql, "camp-parent")).players, []);
+      const created = await addAthlete("camp-parent", { ...input, requestId: randomUUID() });
+      assert.deepEqual((await eventFamily(sql, "camp-parent")).players, [
+        { id: created.id, name: input.name, birthDate: input.birthDate },
+      ]);
+      assert.ok(!(await eventFamily(sql, "parent")).players.some((p) => p.id === created.id));
+      const { campAgeError } = await import("./training-events-contracts");
+      assert.equal(campAgeError({ sessions: [{ date: "2027-06-01", start: "09:00", end: "12:00" }], minAge: 6, maxAge: 13 }, input.birthDate), "");
+      assert.ok(campAgeError({ sessions: [{ date: "2027-06-01", start: "09:00", end: "12:00" }], minAge: 6, maxAge: 13 }, "2024-01-01"));
     } finally {
       state.__pgSqlPromise__=oldSql;
       if(oldUrl===undefined)delete process.env.DATABASE_URL;else process.env.DATABASE_URL=oldUrl;
