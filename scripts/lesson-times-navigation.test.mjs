@@ -70,7 +70,7 @@ test("checkout finds next instructor opening, accepts a time, and Train uses dis
     "@tanstack/react-router": `import {createElement} from 'react';export const Link=({to,search,children,...p})=>createElement('a',{...p,href:to+(search?'?'+new URLSearchParams(search):'')},children);export const createFileRoute=()=>o=>({...o,useSearch:()=>globalThis.__lessonUi.search});export const useRouterState=({select})=>select({location:{pathname:globalThis.__lessonUi.path}});`,
     "@/lib/auth/use-current-user": `const user={id:'parent',displayName:'Test Parent',primaryEmail:'parent@example.invalid'};export const useCurrentUser=()=>user;export const useCurrentUserState=()=>({user,isPending:false});`,
     "@/lib/commerce/api": `export const getPublicLessonTimes=()=>{throw Error("Unexpected public availability call")};export const getCheckoutContext=()=>globalThis.__lessonUi.context();export const getCheckoutQuote=(...a)=>globalThis.__lessonUi.quote(...a);export const startCheckout=()=>{throw Error('No payment in this test')};export const submitSquarePayment=()=>{throw Error('No payment in this test')};`,
-    "@/lib/portal-api": `export const createAthlete=async ({data})=>{if(data.name!=="Test Player") throw Error("Unexpected athlete");globalThis.__lessonUi.hasAthlete=true};`,
+    "@/lib/portal-api": `export const createAthlete=async ({data})=>{if(data.name!=="Test Player") throw Error("Unexpected athlete");globalThis.__lessonUi.hasAthlete=true;return {id:"child"};};`,
     "@/components/commerce/square-card": `export const SquareCard=()=>null;`,
     "@/lib/seo": `export const pageHead=()=>({});`,
   };
@@ -167,7 +167,8 @@ test("checkout finds next instructor opening, accepts a time, and Train uses dis
       globalThis.FormData = savedFormData;
     }
     await settle();
-    assert.equal(document.querySelector('input[type="date"]').value, f.target);
+    assert.ok(!document.querySelector('[aria-label="Add an athlete for this lesson"] form'), "confirmed save closes the athlete form");
+    assert.equal([...document.querySelectorAll("label")].find((l) => l.textContent.includes("Date · America/Chicago")).querySelector('input[type="date"]').value, f.target);
     assert.equal(button("4:00 PM").getAttribute("aria-pressed"), "true");
     assert.equal(f.calls.at(-1).athleteId, "child");
     assert.equal(f.calls.at(-1).coachId, "nolan");
