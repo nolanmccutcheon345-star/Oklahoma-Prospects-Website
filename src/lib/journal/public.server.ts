@@ -3,6 +3,7 @@ import { publicPeopleFor } from "../person-public.server";
 import {
   articleDocument,
   documentText,
+  journalEditorialByline,
   mediaIds,
   type ArticleDocument,
   type PublicArticle,
@@ -60,8 +61,14 @@ export async function projectPublic(
       id: r.article_id,
       revision: r.revision,
       document,
-      author: byline(d.authorId),
-      reviewer: byline(d.reviewerId),
+      author:
+        d.authorId === journalEditorialByline.id
+          ? {
+              ...journalEditorialByline,
+              href: `/articles/authors/${journalEditorialByline.id}`,
+            }
+          : byline(d.authorId),
+      reviewer: d.reviewerId === journalEditorialByline.id ? null : byline(d.reviewerId),
       publishedAt: r.published_at,
       updatedAt: r.updated_at,
       readingMinutes: Math.max(1, Math.ceil(documentText(d).split(/\s+/).length / 220)),

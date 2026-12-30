@@ -1,5 +1,6 @@
 import { createFileRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
 import { getPublicArticle } from "@/lib/journal/api";
+import { journalEditorialByline } from "@/lib/journal/contracts";
 import { pageHead } from "@/lib/seo";
 import { ArticleBody } from "@/components/journal/article-body";
 import { ArticleCard, JournalCTA, JournalMeasurement } from "@/components/journal/public";
@@ -80,7 +81,7 @@ function ArticlePage() {
       ...(a.author
         ? {
             author: {
-              "@type": "Person",
+              "@type": a.author.id === journalEditorialByline.id ? "Organization" : "Person",
               name: a.author.name,
               url: `https://prospectssports.club${a.author.href}`,
             },

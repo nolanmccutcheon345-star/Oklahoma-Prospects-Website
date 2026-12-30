@@ -11,6 +11,7 @@ import {
   articleDocument,
   safeLink,
   journalPermissions,
+  journalEditorialByline,
   type ArticleDocument,
 } from "./contracts";
 import {
@@ -440,6 +441,49 @@ test("Journal editorial lifecycle, grants, privacy, publication and revisions us
         assert.equal(JSON.stringify(await sql`select * from commerce_orders`), ordersBefore);
       },
     );
+    await t.test("Journal editorial organization is an author, never a reviewer or approval shortcut", async () => {
+      const doc: ArticleDocument = {
+        ...blankArticle("Synthetic Journal editorial byline"),
+        excerpt: "Original synthetic educational content.",
+        body: [{ type: "paragraph", text: "Synthetic practice example." }],
+        categoryIds: ["softball"],
+        sport: "softball",
+        authorId: journalEditorialByline.id,
+        rightsConfirmed: true,
+        factsVerified: false,
+      };
+      await assert.rejects(
+        saveArticleFor(sql, "journal-owner", {
+          revision: 0,
+          document: { ...doc, reviewerId: journalEditorialByline.id },
+        }),
+        /reviewer credit/,
+      );
+      let editorial = await saveArticleFor(sql, "journal-owner", { revision: 0, document: doc });
+      await actionFor(sql, "journal-owner", { ...editorial, action: "submit" });
+      await assert.rejects(
+        actionFor(sql, "journal-owner", { ...editorial, action: "approve" }),
+        /fact verification/,
+      );
+      assert.equal(await publicArticleFor(sql, doc.slug), null);
+      await actionFor(sql, "journal-owner", { ...editorial, action: "return" });
+      editorial = await saveArticleFor(sql, "journal-owner", {
+        ...editorial,
+        document: { ...doc, factsVerified: true },
+      });
+      await actionFor(sql, "journal-owner", { ...editorial, action: "submit" });
+      await actionFor(sql, "journal-owner", { ...editorial, action: "approve" });
+      await actionFor(sql, "journal-owner", { ...editorial, action: "publish" });
+      const feed = await publicFeedFor(sql, { author: journalEditorialByline.id });
+      assert.equal(feed.total, 1);
+      assert.deepEqual(feed.articles[0]?.author, {
+        ...journalEditorialByline,
+        href: `/articles/authors/${journalEditorialByline.id}`,
+      });
+      assert.equal(feed.articles[0]?.reviewer, null);
+      await actionFor(sql, "journal-owner", { ...editorial, action: "unpublish" });
+      assert.equal((await publicFeedFor(sql, { author: journalEditorialByline.id })).total, 0);
+    });
   } finally {
     await db.close();
   }

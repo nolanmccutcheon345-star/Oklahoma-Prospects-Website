@@ -128,7 +128,7 @@ try {
     .fill("A synthetic article for the isolated release walkthrough.");
   await page.getByLabel("Sport", { exact: true }).last().selectOption("softball");
   await page
-    .getByLabel("Author (published staff profile)", { exact: true })
+    .getByLabel("Author (staff profile or Journal editorial team)", { exact: true })
     .selectOption({ label: "Synthetic Featured Coach" });
   await page.getByLabel("Softball", { exact: true }).check();
   await page.getByRole("button", { name: "Add paragraph", exact: true }).click();

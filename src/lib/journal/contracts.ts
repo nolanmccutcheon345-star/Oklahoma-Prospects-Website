@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+// Organization byline only: never an identity, staff member, reviewer, or account.
+export const journalEditorialByline = {
+  id: "prospects-journal-editorial-team",
+  name: "The Prospects Journal Editorial Team",
+} as const;
+
 export const journalPermissions = [
   "view",
   "create",
