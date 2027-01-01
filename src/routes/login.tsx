@@ -19,7 +19,7 @@ export const Route = createFileRoute("/login")({head:()=>pageHead("/login","Sign
   validateSearch: (search: Record<string, unknown>): LoginSearch => ({
     next: safeNext(search.next),
     token: typeof search.token === "string" ? search.token.slice(0,1000) : undefined,
-    verified: search.verified === "1" ? "1" : undefined,
+    verified: String(search.verified ?? "") === "1" ? "1" : undefined,
   }),
   component: Login,
 });
