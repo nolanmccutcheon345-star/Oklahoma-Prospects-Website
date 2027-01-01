@@ -11,7 +11,7 @@ export function securityHeaders(nonce: string, development = false): Record<stri
       "default-src 'self'",
       `script-src 'self' 'nonce-${nonce}' https://grok.com https://web.squarecdn.com https://sandbox.web.squarecdn.com`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://web.squarecdn.com https://sandbox.web.squarecdn.com",
-      "font-src 'self' https://fonts.gstatic.com https://square-fonts-production-f.squarecdn.com https://d1g145x70srn7h.cloudfront.net",
+      "font-src 'self' https://fonts.gstatic.com https://square-fonts-production-f.squarecdn.com https://cash-f.squarecdn.com https://d1g145x70srn7h.cloudfront.net",
       "img-src 'self' data: blob: https:",
       "connect-src 'self' https://grok.com https://*.grok.com https://web.squarecdn.com https://sandbox.web.squarecdn.com https://pci-connect.squareup.com https://pci-connect.squareupsandbox.com https://o160250.ingest.sentry.io",
       // Square 3DS posts into an issuer-hosted frame. Issuer domains vary by bank;

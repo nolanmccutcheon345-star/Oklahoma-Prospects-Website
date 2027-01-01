@@ -21,3 +21,9 @@ test("bank verification permits HTTPS challenge frames and form posts while reta
   assert.deepEqual(directives.get("base-uri"), ["'self'"]);
   assert.ok(!directives.get("frame-ancestors")!.includes("https:"));
 });
+
+test("font-src permits Square Web Payments SDK CashSans font host", () => {
+  const policy = securityHeaders("unique-test-nonce")["Content-Security-Policy"];
+  const fontSrc = policy.split("; ").find((part) => part.startsWith("font-src ")) || "";
+  assert.ok(fontSrc.includes("https://cash-f.squarecdn.com"));
+});
