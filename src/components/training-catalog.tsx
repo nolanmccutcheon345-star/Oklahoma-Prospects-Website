@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { type LessonService } from "@/lib/catalog";
 import { getCheckoutContext } from "@/lib/commerce/api";
 import { MEMBERSHIP_RULES } from "@/lib/pd";
+import { perSessionPrice, plansCostLessPerSession } from "@/lib/session-value";
 import { useLiveCatalog } from "@/lib/use-catalog";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
 
@@ -478,15 +479,17 @@ export function CatalogAndBook({
             ))}
           </ul>
         </details>
+        <PackagesVsPlans
+          plansCheaper={plansCostLessPerSession(catalog.packages, catalog.memberships)}
+        />
       </section>
 
       {view === "lessons" ? (
         <>
           <h2 className="mt-12 text-3xl">Session packages</h2>
-          <p className="mt-2 text-sm text-muted">
-            A block of lessons to use on your schedule. Monthly development includes a written plan,
-            athlete profile, progress tracking, and one-session rollover.
-          </p>
+          <PackagesVsPlans
+            plansCheaper={plansCostLessPerSession(catalog.packages, catalog.memberships)}
+          />
           <div className="mt-4 grid gap-3">
             {catalog.packages.map((pack) => (
               <article key={pack.id} className="rounded-2xl bg-paper-2 p-5 shadow-border">
@@ -495,6 +498,11 @@ export function CatalogAndBook({
                   {pack.credits} credits · {pack.minutes} min · expires in {pack.expiresDays} days
                 </p>
                 <p className="mt-3 pd-num font-display text-3xl">{formatDollars(pack.price)}</p>
+                {perSessionPrice(pack.price, pack.credits) !== undefined && (
+                  <p className="mt-1 text-sm font-semibold">
+                    {formatDollars(perSessionPrice(pack.price, pack.credits)!)} per session
+                  </p>
+                )}
                 {user &&
                 selectedAthlete &&
                 canPurchase(catalog.purchaseAvailability, "package", pack.id) ? (
@@ -526,6 +534,31 @@ export function CatalogAndBook({
           <Link to="/book">Book a cage</Link>
         </Button>
       </section>
+    </div>
+  );
+}
+
+/** Packages vs monthly plans, using only terms the catalog and checkout already enforce. */
+function PackagesVsPlans({ plansCheaper }: { plansCheaper: boolean }) {
+  return (
+    <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2" data-testid="packages-vs-plans">
+      <div className="rounded-xl border border-line p-4">
+        <h3 className="text-lg font-semibold">Session packages</h3>
+        <p className="mt-1 text-muted">
+          Pay once, with no monthly commitment. Use the sessions on private lessons of the same
+          length before the package expires (the validity window is shown on each package).
+        </p>
+      </div>
+      <div className="rounded-xl border border-line p-4">
+        <h3 className="text-lg font-semibold">Monthly plans</h3>
+        <p className="mt-1 text-muted">
+          Renew each month{plansCheaper ? " and cost less per session than packages" : ""}. Plans
+          include a written plan, athlete profile, progress tracking, and one-session rollover.{" "}
+          <a href="/training?view=plans#memberships" className="underline">
+            Compare monthly plans
+          </a>
+        </p>
+      </div>
     </div>
   );
 }
@@ -598,6 +631,12 @@ export function TrainingPlanCard({
           ? `${plan.lessons} ${groupPlan(plan) ? "group " : "coached "}sessions/month · ${plan.minutes} minutes each`
           : `${plan.remote} video reviews/month · remote programming`}
       </p>
+      {perSessionPrice(plan.price, plan.lessons > 0 ? plan.lessons : plan.remote) !== undefined && (
+        <p className="mt-1 text-sm">
+          {formatDollars(perSessionPrice(plan.price, plan.lessons > 0 ? plan.lessons : plan.remote)!)}{" "}
+          per {plan.lessons > 0 ? "session" : "video review"}
+        </p>
+      )}
       <ul
         className={`mt-3 grid gap-2 pl-4 text-sm list-disc ${featured ? "text-fg-soft" : "text-muted"}`}
       >

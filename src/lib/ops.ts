@@ -7,6 +7,7 @@ import {
 import type { PurchaseAvailability } from "./purchase-availability";
 import { publishedServices } from "./public-services";
 import { formatMoney, eligibility } from "./pricing";
+import { validHalfHourPrice } from "./cage-rate";
 import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { DEVELOPMENT_PLANS, type LessonService } from "@/lib/catalog";
@@ -63,6 +64,8 @@ export type ClubService = {
   bestFor: string;
   savings: string;
   perks: string[];
+  /** Optional owner-set 30-minute price for a cage row; unset = pro-rated hourly. */
+  halfHourPrice?: number;
   active: boolean;
   sort_order: number;
 };
@@ -97,6 +100,8 @@ export type ServiceInput = {
   bestFor: string;
   savings: string;
   perks: string[];
+  /** Cage rows only: 30-minute price in dollars; null/0/absent = pro-rate the hourly price. */
+  halfHourPrice?: number | null;
   active: boolean;
   sort_order?: number;
 };
@@ -189,6 +194,8 @@ export type PublicCatalog = {
     unit: string;
     summary: string;
     lanes: string;
+    /** Exact price of a 30-minute booking when the owner set one. */
+    halfHourPrice?: number;
   }[];
   cagePlans: {
     presentation?: ServicePresentation;
@@ -337,6 +344,9 @@ function mapService(row: ServiceRow): ClubService {
     bestFor: extraText(extra, "bestFor"),
     savings: extraText(extra, "savings"),
     perks: extraList(extra, "perks"),
+    ...(row.kind === "cage" && validHalfHourPrice(extra.halfHourPrice) !== undefined
+      ? { halfHourPrice: validHalfHourPrice(extra.halfHourPrice) }
+      : {}),
     active: asBool(row.active),
     sort_order: asInt(row.sort_order),
   };
@@ -413,6 +423,7 @@ export function buildPublicCatalog(rows: ClubService[]): PublicCatalog {
       unit: r.unit || "/ hour",
       summary: r.purpose || r.detail,
       lanes: r.lanes,
+      ...(r.halfHourPrice !== undefined ? { halfHourPrice: r.halfHourPrice } : {}),
     })),
     cagePlans: cagePlans.map((r) => {
       const presentation = readServicePresentation(r.presentation);

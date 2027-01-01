@@ -2,6 +2,7 @@ import { ASSESSMENT_LOCK_MESSAGE, eligibility, formatDollars } from "./pricing";
 import { BOOKABLE_LANES, HOUSEHOLD_CAGE_PLAN_IDS, type BookableLaneId } from "@/lib/club";
 import { ASSESSMENT_IDS, findLesson } from "@/lib/catalog";
 import type { PublicCatalog } from "@/lib/ops";
+import { cageLineCents } from "@/lib/cage-rate";
 
 export type PaySearch = {
   instructor?: string;
@@ -94,6 +95,10 @@ function hourlyFor(
   return catalog.cages.find((item) => item.id === id)?.price ?? NaN;
 }
 
+function halfHourFor(catalog: PublicCatalog, id: "individual" | "team" | "field") {
+  return catalog.cages.find((item) => item.id === id)?.halfHourPrice;
+}
+
 export function isTeamUse(use: string | undefined, laneIds: string[]): boolean {
   if (use === "team") return true;
   return parseLaneIds(laneIds.join(",")).length >= 3;
@@ -111,7 +116,6 @@ export function quoteCages(
 ): PayItem | null {
   const minutes = input.minutes;
   if (!Number.isInteger(minutes) || minutes < 30 || minutes > 180 || minutes % 30) return null;
-  const hours = minutes / 60;
   const lanes = parseLaneIds(input.laneIds.join(","));
   const rate = resolveCageRate({ use: input.use, rate: input.rate, laneIds: lanes });
 
@@ -136,9 +140,13 @@ export function quoteCages(
   if (lanes.some(id => !Number.isFinite(hourlyFor(catalog, BOOKABLE_LANES.find(l=>l.id===id)!.group === "field" ? "field" : rate)))) return null;
   const lines: PayLine[] = lanes.map((id) => {
     const lane = BOOKABLE_LANES.find((row) => row.id === id)!;
-    const hourly = lane.group === "field" ? hourlyFor(catalog, "field") : hourlyFor(catalog, rate);
-    const amount = Math.round(hourly * 100 * hours) / 100;
-    return moneyLine(`${minutes} min · ${lane.name} · ${formatDollars(hourly)}/hr`, amount);
+    const rateId = lane.group === "field" ? "field" : rate;
+    const hourly = hourlyFor(catalog, rateId);
+    const halfHour = halfHourFor(catalog, rateId);
+    const amount = cageLineCents(hourly, minutes, halfHour) / 100;
+    const basis =
+      minutes === 30 && halfHour !== undefined ? "30-min rate" : `${formatDollars(hourly)}/hr`;
+    return moneyLine(`${minutes} min · ${lane.name} · ${basis}`, amount);
   });
   const price = lines.reduce((sum, line) => sum + line.amount, 0);
   const names = lanes.map((id) => BOOKABLE_LANES.find((row) => row.id === id)?.name ?? id);

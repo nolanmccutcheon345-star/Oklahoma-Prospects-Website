@@ -88,6 +88,7 @@ function fromRow(row: ClubService, basisVersion?: number): ServiceInput {
     bestFor: row.bestFor,
     savings: row.savings,
     perks: row.perks,
+    ...(row.kind === "cage" ? { halfHourPrice: row.halfHourPrice ?? null } : {}),
     active: row.active,
     sort_order: row.sort_order,
     ...(row.kind === "cage_plan"
@@ -514,6 +515,22 @@ export function AdminServicesDesk() {
                 />
               )}
             </div>
+            {editing.kind === "cage" && (
+              <div>
+                <NumberField
+                  label="30-minute price ($, optional)"
+                  step={0.01}
+                  value={editing.halfHourPrice ?? 0}
+                  onChange={(halfHourPrice) =>
+                    setEditing({ ...editing, halfHourPrice: halfHourPrice > 0 ? halfHourPrice : null })
+                  }
+                />
+                <p className="mt-1 text-xs text-muted">
+                  Charged for a 30-minute booking of this space. Leave at 0 to pro-rate the hourly
+                  price. Bookings of 60 minutes or more always use the hourly price.
+                </p>
+              </div>
+            )}
             <label className="text-sm font-semibold">
               Short description
               <input
@@ -603,7 +620,9 @@ export function AdminServicesDesk() {
                 <p className="font-display text-2xl">{formatDollars(row.price)}</p>
                 <p className="text-xs text-muted">
                   {row.kind === "cage"
-                    ? "per hour"
+                    ? row.halfHourPrice !== undefined
+                      ? `per hour · 30 min ${formatDollars(row.halfHourPrice)}`
+                      : "per hour"
                     : ["membership", "cage_plan"].includes(row.kind)
                       ? "per month"
                       : row.kind === "package"

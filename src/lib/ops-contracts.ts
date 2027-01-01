@@ -40,6 +40,8 @@ export const serviceInput = z
     bestFor: text,
     savings: text,
     perks: lines,
+    // Cage rows only: exact 30-minute price; null/0/absent keeps pro-rated hourly pricing.
+    halfHourPrice: z.number().finite().min(0).max(100000).multipleOf(0.01).nullable().optional(),
     active: z.boolean(),
     sort_order: count.optional(),
   })

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { validHalfHourPrice } from "./cage-rate";
 import { servicePresentationInput } from "./service-presentation";
 /** Raw owner mutations stay behind the server-function transport boundary. */
 import {
@@ -43,6 +44,10 @@ function extraJson(input: ServiceInput) {
     bestFor: input.bestFor || "",
     savings: input.savings || "",
     perks: input.perks ?? [],
+    // Optional 30-minute cage price; omitted when unset so pro-rating applies.
+    ...(input.kind === "cage" && validHalfHourPrice(input.halfHourPrice) !== undefined
+      ? { halfHourPrice: validHalfHourPrice(input.halfHourPrice) }
+      : {}),
   });
 }
 
