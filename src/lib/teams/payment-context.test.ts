@@ -472,8 +472,8 @@ test("paid lesson slot conflict rolls back immutable binding and booking togethe
     coachPayouts: [{ coachId: "coach-approved", serviceId: "s3", splitPct: 41 }],
   })}::jsonb)`;
   await f.capture();
-  const startsAt = "2027-01-01T12:00:00.000Z",
-    endsAt = "2027-01-01T13:00:00.000Z";
+  const startsAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+    endsAt = new Date(Date.parse(startsAt) + 60 * 60 * 1000).toISOString();
   await assert.rejects(
     sql.transaction((tx) =>
       assertApprovedFinancialLessonInTransaction(tx, {
@@ -523,7 +523,7 @@ test("paid lesson slot conflict rolls back immutable binding and booking togethe
         financialLessonAdmission: admission,
       };
       await tx`insert into commerce_orders(id,request_key,user_id,email,product_id,kind,snapshot,total_cents,hold_until,payment_provider,payment_environment,square_customer_id)
-        values(${id},${id},'parent','parent@example.invalid','s3','lesson',${JSON.stringify(snapshot)}::jsonb,10000,'2027-01-01','square','production','customer')`;
+        values(${id},${id},'parent','parent@example.invalid','s3','lesson',${JSON.stringify(snapshot)}::jsonb,10000,now()+interval '10 minutes','square','production','customer')`;
     });
   }
   // A genuine owner-approved terms command advances the financial version after
