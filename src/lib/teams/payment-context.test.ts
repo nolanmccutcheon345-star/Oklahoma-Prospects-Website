@@ -472,7 +472,7 @@ test("paid lesson slot conflict rolls back immutable binding and booking togethe
     coachPayouts: [{ coachId: "coach-approved", serviceId: "s3", splitPct: 41 }],
   })}::jsonb)`;
   await f.capture();
-  const startsAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+  const startsAt = new Date(Math.ceil((Date.now() + 24 * 60 * 60 * 1000) / 300_000) * 300_000).toISOString(),
     endsAt = new Date(Date.parse(startsAt) + 60 * 60 * 1000).toISOString();
   await assert.rejects(
     sql.transaction((tx) =>
