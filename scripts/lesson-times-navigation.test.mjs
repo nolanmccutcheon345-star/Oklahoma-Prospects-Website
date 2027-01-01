@@ -155,7 +155,7 @@ test("checkout finds next instructor opening, accepts a time, and Train uses dis
     assert.ok(button("Add an athlete"));
     assert.ok(!button("Continue to payment"));
     await act(async () => button("Add an athlete").click());
-    const athleteForm = document.querySelector('[aria-label="Add an athlete for this lesson"] form');
+    const athleteForm = document.querySelector('[aria-label="Add an athlete for this checkout"] form');
     for (const [key, value] of Object.entries({
       name: "Test Player", birthDate: "2015-05-01", sport: "baseball", throws: "R", bats: "R",
     })) athleteForm.elements.namedItem(key).value = value;
@@ -167,7 +167,7 @@ test("checkout finds next instructor opening, accepts a time, and Train uses dis
       globalThis.FormData = savedFormData;
     }
     await settle();
-    assert.ok(!document.querySelector('[aria-label="Add an athlete for this lesson"] form'), "confirmed save closes the athlete form");
+    assert.ok(!document.querySelector('[aria-label="Add an athlete for this checkout"] form'), "confirmed save closes the athlete form");
     assert.equal([...document.querySelectorAll("label")].find((l) => l.textContent.includes("Date · America/Chicago")).querySelector('input[type="date"]').value, f.target);
     assert.equal(button("4:00 PM").getAttribute("aria-pressed"), "true");
     assert.equal(f.calls.at(-1).athleteId, "child");

@@ -22,7 +22,7 @@ export function TeamPayment({
     [busy, setBusy] = useState(false),
     [consent, setConsent] = useState(false),
     [amount, setAmount] = useState(String(Math.min(next || balance, balance) / 100)),
-    [requestId] = useState(() => crypto.randomUUID());
+    [requestId, setRequestId] = useState(() => crypto.randomUUID());
   return (
     <details className="rounded-xl border p-3">
       <summary className="min-h-11 cursor-pointer font-bold">{label}</summary>
@@ -66,7 +66,7 @@ export function TeamPayment({
               step="0.01"
               required
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onChange={(e) => { setAmount(e.target.value); setRequestId(crypto.randomUUID()); }}
             />
           </label>
           <label className="flex gap-2">
@@ -84,7 +84,10 @@ export function TeamPayment({
         </form>
       ) : (
         <>
-          <p className="font-bold">Pay {money(prepared.totalCents)} toward the team fee</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-bold">Pay {money(prepared.totalCents)} toward the team fee</p>
+            <Button type="button" variant="outlineDark" onClick={() => { setPrepared(undefined); setError(""); setRequestId(crypto.randomUUID()); }}>Change amount</Button>
+          </div>
           {prepared.square && (
             <SquareCard
               config={prepared.square}

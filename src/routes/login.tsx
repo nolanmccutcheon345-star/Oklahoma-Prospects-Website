@@ -13,12 +13,13 @@ import { PageHero } from "@/components/page-hero";
 
 import { emailAuthCallback, safeNext } from "@/lib/auth/redirect";
 
-type LoginSearch = { next?: string; token?: string };
+type LoginSearch = { next?: string; token?: string; verified?: string };
 
 export const Route = createFileRoute("/login")({head:()=>pageHead("/login","Sign In",`Sign in to your ${CLUB.name} account.`,true),
   validateSearch: (search: Record<string, unknown>): LoginSearch => ({
     next: safeNext(search.next),
     token: typeof search.token === "string" ? search.token.slice(0,1000) : undefined,
+    verified: String(search.verified ?? "") === "1" ? "1" : undefined,
   }),
   component: Login,
 });
@@ -59,7 +60,7 @@ async function emailAuth(
 }
 
 function Login() {
-  const { next, token } = Route.useSearch();
+  const { next, token, verified } = Route.useSearch();
   const navigate = Route.useNavigate();
   const [resetToken, setResetToken] = useState(token);
   const dest = next || "/account";
@@ -68,7 +69,7 @@ function Login() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(verified === "1" ? "Your email is verified. Sign in below to continue." : "");
   const [busy, setBusy] = useState(false);
 
   async function onEmail(event: React.FormEvent) {
@@ -189,6 +190,10 @@ function Login() {
             className="min-h-11 text-left text-sm font-semibold text-maroon underline"
             disabled={busy}
             onClick={async () => {
+              if (!email.trim()) {
+                setError("Enter your email address above, then select Forgot password.");
+                return;
+              }
               setBusy(true);
               setError("");
               try {
