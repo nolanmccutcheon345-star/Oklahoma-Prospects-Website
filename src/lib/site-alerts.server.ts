@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
+import { z } from "zod";
 import type { Sql } from "./db";
 import { bookingNoticeDetails } from "./commerce/square-notifications.server";
 
@@ -178,6 +179,22 @@ async function owners(sql: Sql) {
     email: string;
   }>`select g.email from owner_grants g join "user" u on u.id=g.user_id and lower(u.email)=g.email where g.revoked_at is null and u."emailVerified"=true and u."disabledAt" is null order by g.email`;
 }
+const requestReplyKinds = new Set(["tryout", "team-inquiry", "contact"]);
+const mailbox = z.email().max(254);
+
+function singleReplyAddress(value: unknown) {
+  if (
+    typeof value !== "string" ||
+    [...value].some((c) => {
+      const code = c.charCodeAt(0);
+      return code < 32 || code === 127;
+    })
+  )
+    return null;
+  const checked = mailbox.safeParse(value.trim());
+  return checked.success ? checked.data : null;
+}
+
 async function addDelivery(
   sql: Sql,
   id: string,
@@ -185,8 +202,9 @@ async function addDelivery(
   audience: string,
   subject: string,
   body: string,
+  replyTo: string | null = null,
 ) {
-  await sql`insert into site_alert_deliveries(id,recipient,audience,subject,body) values(${id},${recipient},${audience},${subject},${body}) on conflict do nothing`;
+  await sql`insert into site_alert_deliveries(id,recipient,audience,subject,body,reply_to) values(${id},${recipient},${audience},${subject},${body},${replyTo}) on conflict do nothing`;
 }
 export async function batchSiteAlerts(sql: Sql, origin: string) {
   return sql.transaction(async (tx) => {
@@ -212,11 +230,36 @@ export async function batchSiteAlerts(sql: Sql, origin: string) {
           kind: string;
           payload: Record<string, unknown>;
         }>`select kind,payload from club_requests where id=${e.target_id}`;
-        if (r)
-          line += `\nType: ${r.kind}\n${["name", "parent", "player", "age", "session", "email"]
+        const replyTo = singleReplyAddress(r?.payload.email);
+        if (r) {
+          const details = ["name", "parent", "player", "age", "session"]
             .filter((k) => typeof r.payload[k] === "string")
-            .map((k) => `${k}: ${String(r.payload[k]).slice(0, 200)}`)
-            .join("\n")}`;
+            .map(
+              (k) =>
+                `${k}: ${String(r.payload[k])
+                  .replace(/[\r\n]+/g, " ")
+                  .slice(0, 200)}`,
+            );
+          if (replyTo) details.push(`email: ${replyTo}`);
+          line += `\nType: ${r.kind}\n${details.join("\n")}`;
+        }
+        if (r && requestReplyKinds.has(r.kind)) {
+          // Keep each request in its own thread; replying must never quote another family's alert.
+          const instruction = replyTo
+            ? "Reply goes to the address entered on this request."
+            : "No valid reply address was provided. Check the request in Front Office before contacting the customer.";
+          for (const recipient of recipients)
+            await addDelivery(
+              tx,
+              `request:${e.id}:${recipient.email}`,
+              recipient.email,
+              "owners",
+              `Prospects Sports Academy — 1 customer alert (request ${e.id})`,
+              `Customer activity:\n\n${line}\n\n${instruction}\nReview details: ${origin}/office`,
+              replyTo,
+            );
+          continue;
+        }
       }
       lines.push(line);
       if (
@@ -271,6 +314,7 @@ export async function deliverSiteAlerts(
     subject: string;
     body: string;
     first_attempt_at: Date | null;
+    reply_to: string | null;
   }>`select * from site_alert_deliveries where status='pending' order by created_at limit 12`;
   const results = await Promise.all(
     pending.map(async (d) => {
@@ -309,6 +353,10 @@ export async function deliverSiteAlerts(
         return null;
       }
       await sql`update site_alert_deliveries set first_attempt_at=coalesce(first_attempt_at,now()) where id=${d.id}`;
+      const replyTo =
+        d.audience === "owners" && d.id.startsWith("request:")
+          ? singleReplyAddress(d.reply_to)
+          : null;
       try {
         const response = await send("https://api.resend.com/emails", {
           method: "POST",
@@ -322,6 +370,7 @@ export async function deliverSiteAlerts(
             to: [d.recipient],
             subject: d.subject,
             text: d.body,
+            ...(replyTo ? { reply_to: replyTo } : {}),
           }),
           signal: AbortSignal.timeout(10000),
         });
@@ -347,7 +396,10 @@ export async function flushSiteAlerts() {
   const production = siteAlertsEnabled();
   if (!production) return [];
   const key = process.env.RESEND_API_KEY,
-    from = process.env.RESEND_FROM_EMAIL || process.env.EMAIL_FROM,
+    from =
+      process.env.SITE_ALERT_FROM_EMAIL?.trim() ||
+      process.env.RESEND_FROM_EMAIL ||
+      process.env.EMAIL_FROM,
     origin = process.env.APP_BASE_URL;
   if (!key || !from || !origin) throw new Error("Site alert email is not configured.");
   const { getSql } = await import("./db");

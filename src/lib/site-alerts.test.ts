@@ -57,7 +57,13 @@ test("site alerts preserve transaction boundaries, privacy, recipient scope and 
     await sql`insert into club_requests(id,kind,payload) values('tryout','tryout','{"player":"Synthetic player","age":"9U","email":"parent@example.test","notes":"PRIVATE MEDICAL DETAIL","token":"SECRET"}')`;
     await sql`insert into commerce_orders(id,request_key,email,product_id,kind,snapshot,total_cents,status,payment_provider,payment_environment) values('paid','paid','parent@example.test','team','cage','{"title":"Team cage"}',12000,'paid','square','production')`;
     await sql`insert into booking_records(id,order_id,product_id,starts_at,ends_at,resources,status) values('cage','paid','team','2026-09-19T20:00:00Z','2026-09-19T21:00:00Z','["lane:1","lane:2"]','held')`;
-    const attempts: { key: string; to: string[]; text: string }[] = [];
+    const attempts: {
+      key: string;
+      to: string[];
+      subject: string;
+      text: string;
+      reply_to?: string;
+    }[] = [];
     let rejectMason = true;
     const send = (async (_url: unknown, init: RequestInit) => {
       const body = JSON.parse(String(init.body));
@@ -78,20 +84,25 @@ test("site alerts preserve transaction boundaries, privacy, recipient scope and 
       assert.equal(attempts.length, 0);
     });
     await deliverSiteAlerts(sql, config, send);
-    assert.equal(attempts.length, 2, "held bookings never alert Mason");
+    assert.equal(attempts.length, 4, "two request and two checkout alerts reach only owners");
+    assert.ok(attempts.every((a) => a.to[0] !== "masonb469@icloud.com"));
     assert.ok(
       attempts.every(
         (a) => !a.text.includes("PRIVATE MEDICAL DETAIL") && !a.text.includes("SECRET"),
       ),
     );
-    assert.ok(attempts.every((a) => a.text.includes("Synthetic player")));
+    const requestAlerts = attempts.filter((a) => a.text.includes("Synthetic player"));
+    assert.equal(requestAlerts.length, 2);
     assert.ok(attempts.every((a) => a.to.length === 1));
+    assert.ok(requestAlerts.every((a) => a.reply_to === "parent@example.test"));
+    assert.ok(attempts.filter((a) => !requestAlerts.includes(a)).every((a) => !a.reply_to));
     await sql`update booking_records set status='confirmed' where id='cage'`;
     await deliverSiteAlerts(sql, config, send);
     const staff = attempts.find((a) => a.to[0] === "masonb469@icloud.com")!;
     assert.ok(staff.text.includes("Lane 1") && staff.text.includes("Lane 2"));
     assert.match(staff.text, /3:00 PM CDT–4:00 PM CDT/);
     assert.ok(!staff.text.includes("Synthetic player") && !staff.text.includes("120.00"));
+    assert.equal(staff.reply_to, undefined);
     rejectMason = false;
     await deliverSiteAlerts(sql, config, send);
     const staffAttempts = attempts.filter((a) => a.to[0] === "masonb469@icloud.com");
@@ -165,6 +176,36 @@ test("site alerts preserve transaction boundaries, privacy, recipient scope and 
         );
       },
     );
+    await t.test("each request replies only to its own single valid address", async () => {
+      for (const [id, kind, name, email] of [
+        ["family-a", "team-inquiry", "Synthetic A", "first+tryout@example.test"],
+        ["family-b", "contact", "Synthetic B", "second@example.test"],
+        ["family-c", "tryout", "Synthetic C", "third@example.test\r\nBcc: other@example.test"],
+        ["family-d", "tryout", "Synthetic D", "fourth@example.test,fifth@example.test"],
+      ]) {
+        await sql`insert into club_requests(id,kind,payload) values(${id},${kind},${JSON.stringify({ name, email })}::jsonb)`;
+      }
+      const start = attempts.length;
+      await deliverSiteAlerts(sql, config, send);
+      const alerts = attempts.slice(start);
+      assert.equal(alerts.length, 8);
+      assert.equal(new Set(alerts.map((a) => a.subject)).size, 4);
+      for (const notice of alerts) {
+        const matches = ["Synthetic A", "Synthetic B", "Synthetic C", "Synthetic D"].filter(
+          (name) => notice.text.includes(name),
+        );
+        assert.equal(matches.length, 1);
+        const expected =
+          matches[0] === "Synthetic A"
+            ? "first+tryout@example.test"
+            : matches[0] === "Synthetic B"
+              ? "second@example.test"
+              : undefined;
+        assert.equal(notice.reply_to, expected);
+        assert.ok(notice.to.every((email) => email !== expected));
+        if (!expected) assert.match(notice.text, /No valid reply address/);
+      }
+    });
     await t.test("revoked owner cannot receive pending mail", async () => {
       await sql`insert into club_requests(id,kind,payload) values('new','contact','{}')`;
       await batchSiteAlerts(sql, config.origin);
