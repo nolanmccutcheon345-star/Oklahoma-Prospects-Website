@@ -118,3 +118,66 @@ test("team invitation access is scoped, persistent, idempotent, revocable and in
     await db.close();
   }
 });
+
+test("owner corrects an exact old contact only to an already linked verified guardian, without sending", async () => {
+  const { db, sql, club } = await enrollmentFixture();
+  try {
+    const { correctTeamGuardianEmail } = await import("./invitations.server");
+    const input = {
+      teamId: "base", playerId: "base-player",
+      email: "typo@example.invalid", replacement: "guardian@example.invalid",
+    };
+    const player = club.teams.find((t) => t.id === input.teamId)!.roster[0];
+    player.parents[0].email = input.email;
+    await sql`update club_state set payload=${JSON.stringify(club)}::jsonb where id='oklahoma-prospects'`;
+    await sql`update club_households set primary_email=${input.email} where id='home-guardian'`;
+    const invite = await issueTeamInvitation(sql, "owner", {
+      teamId: input.teamId, playerId: input.playerId, email: input.email,
+    });
+    await assert.rejects(correctTeamGuardianEmail(sql, "coach", input), /Owner access/);
+    await assert.rejects(correctTeamGuardianEmail(sql, "owner", {
+      ...input, replacement: "stranger@example.invalid",
+    }), /Verify and link/);
+    await sql`insert into club_households(id,primary_email) values('other-home',${input.replacement})`;
+    await assert.rejects(correctTeamGuardianEmail(sql, "owner", input), /another household/);
+    assert.deepEqual(await sql`select status from club_invites where id=${invite.id}`, [{ status: "pending" }]);
+    await sql`delete from club_households where id='other-home'`;
+    await correctTeamGuardianEmail(sql, "owner", input);
+    const result = await teamInvitationWorkspace(sql, "owner", input.teamId);
+    assert.equal(result.players[0].guardians[0].email, input.replacement);
+    assert.equal(result.players[0].guardians[0].linked, true);
+    assert.deepEqual(await sql`select status from club_invites where id=${invite.id}`, [{ status: "revoked" }]);
+    assert.deepEqual(await sql`select primary_email from club_households where id='home-guardian'`, [{ primary_email: input.replacement }]);
+    assert.equal((await sql`select invitation_id from invitation_delivery`).length, 0);
+    await assert.rejects(correctTeamGuardianEmail(sql, "owner", input), /no longer matches/);
+  } finally {
+    await db.close();
+  }
+});
+
+test("invitation status recognizes only an exact verified and unrestricted direct guardian link", async () => {
+  const { db, sql } = await enrollmentFixture();
+  try {
+    const linked = async () =>
+      (await teamInvitationWorkspace(sql, "owner", "base")).players[0].guardians[0].linked;
+    assert.equal(await linked(), true, "existing membership still counts");
+    await sql`delete from household_members where user_id='guardian' and household_id='home-guardian'`;
+    await sql`insert into club_households(id,primary_email) values('unrelated-home','other@example.invalid')`;
+    await sql`insert into person_guardian_links(user_id,household_id) values('guardian','unrelated-home')`;
+    assert.equal(await linked(), false, "a different household never counts");
+    await sql`insert into person_guardian_links(user_id,household_id) values('guardian','home-guardian')`;
+    assert.equal(await linked(), true, "a direct link does not require a membership");
+    await sql`update "user" set "emailVerified"=false where id='guardian'`;
+    assert.equal(await linked(), false, "an unverified address never counts");
+    await sql`update "user" set "emailVerified"=true,"disabledAt"=now() where id='guardian'`;
+    assert.equal(await linked(), false, "a disabled account never counts");
+    await sql`update "user" set "disabledAt"=null where id='guardian'`;
+    await sql`update profiles set role='player' where user_id='guardian'`;
+    assert.equal(await linked(), false, "a player profile never counts");
+    await sql`update profiles set role='parent' where user_id='guardian'`;
+    await sql`insert into organization_operational_access(user_id,status,updated_by) values('guardian','active','owner')`;
+    assert.equal(await linked(), false, "a financially restricted account never counts");
+  } finally {
+    await db.close();
+  }
+});
