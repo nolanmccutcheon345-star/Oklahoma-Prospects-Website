@@ -391,6 +391,7 @@ export function FamilyBilling({ bookingsOnly = false }: { bookingsOnly?: boolean
                   automatically.
                 </label>
               )}
+              {cardPurpose === "primary" || backupConsent ? (
               <SquareCard
                 config={square}
                 intent="STORE"
@@ -415,6 +416,9 @@ export function FamilyBilling({ bookingsOnly = false }: { bookingsOnly?: boolean
                   return {};
                 }}
               />
+              ) : (
+                <p className="text-sm text-muted">Check the authorization box above to enter your backup card.</p>
+              )}
             </div>
           ) : null}
           <h3 className="text-2xl">Available credits</h3>
