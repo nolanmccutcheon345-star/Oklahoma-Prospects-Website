@@ -6,7 +6,10 @@ export function safeNext(value: unknown, fallback = "/account") {
     if (decoded.startsWith("//") || (decoded.includes("\\") || [...decoded].some(c => c.charCodeAt(0) < 32))) return fallback;
     const base = "https://prospectssports.club";
     const url = new URL(value, base);
-    return url.origin === base ? `${url.pathname}${url.search}${url.hash}` : fallback;
+    // URL parsing collapses dot segments, which can turn a local path into a protocol-relative one.
+    const destination = `${url.pathname}${url.search}${url.hash}`;
+    if (url.origin !== base || !url.pathname.startsWith("/") || url.pathname.startsWith("//") || destination.includes("\\")) return fallback;
+    return destination;
   } catch { return fallback; }
 }
 
