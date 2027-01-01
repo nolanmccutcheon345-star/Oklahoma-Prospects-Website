@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { PageHero } from "@/components/page-hero";
 
 import { emailAuthCallback, safeNext } from "@/lib/auth/redirect";
+import { HEARD_ABOUT_OPTIONS, rememberHeardAbout } from "@/lib/acquisition";
 
 type LoginSearch = { next?: string; token?: string };
 
@@ -67,6 +68,7 @@ function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [heardAbout, setHeardAbout] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -93,6 +95,10 @@ function Login() {
         setNotice("Password saved. Sign in using your email and new password.");
         setBusy(false);
         return;
+      }
+      if (mode === "up" && heardAbout) {
+        // Optional answer stays in this browser until the verified account's first visit.
+        try { rememberHeardAbout(window.localStorage, heardAbout); } catch { /* optional */ }
       }
       const signedIn=await emailAuth(mode, payload);
       setPassword("");
@@ -156,6 +162,23 @@ function Login() {
               autoComplete="name"
               className="mt-1.5 block min-h-11 w-full rounded-md border border-line bg-paper-2 px-3"
             />
+          </label>
+        ) : null}
+        {!resetToken && mode === "up" ? (
+          <label className="text-sm font-semibold">
+            How did you hear about us? <span className="font-normal text-muted">(optional)</span>
+            <select
+              value={heardAbout}
+              onChange={(e) => setHeardAbout(e.target.value)}
+              className="mt-1.5 block min-h-11 w-full rounded-md border border-line bg-paper-2 px-3"
+            >
+              <option value="">Choose one (optional)</option>
+              {HEARD_ABOUT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
           </label>
         ) : null}
         {!resetToken ? <label className="text-sm font-semibold">

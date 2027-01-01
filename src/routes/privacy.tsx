@@ -63,7 +63,9 @@ function PrivacyPage() {
           <h2 className="text-2xl text-ink">Sign-in and device storage</h2>
           <p className="mt-2">
             Sign-in cookies maintain your session. Some features use browser storage for preferences
-            or unfinished work. Sign out on shared devices. External maps, videos and payment
+            or unfinished work. The site records which campaign link (for example
+            utm_source) brought a visitor and an optional how-did-you-hear answer, used only to
+            understand which outreach works. Sign out on shared devices. External maps, videos and payment
             services may apply their own privacy notices when you use them.
           </p>
         </section>
