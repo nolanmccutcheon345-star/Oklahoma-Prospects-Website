@@ -16,6 +16,7 @@ import { useCurrentUser } from "@/lib/auth/use-current-user";
 
 import { publicRequest } from "@/lib/public-request";
 import { FrontDeskHelp } from "./front-desk-help";
+import { PlanChooser } from "./plan-chooser";
 
 export function CatalogAndBook({
   view,
@@ -436,6 +437,9 @@ export function CatalogAndBook({
         </section>
       </div>
       <section hidden={view !== "plans"} id="memberships" className="mt-12 scroll-mt-40">
+        <div className="mb-8">
+          <PlanChooser current="coaching-plans" />
+        </div>
         <p className="text-xs font-semibold tracking-[0.16em] text-maroon uppercase">
           Build consistency. Keep developing.
         </p>
@@ -503,9 +507,20 @@ export function CatalogAndBook({
                       Purchase {pack.credits} sessions · {formatDollars(pack.price)}
                     </Link>
                   </Button>
+                ) : !user &&
+                  (canPurchase(catalog.purchaseAvailability, "package", pack.id) ||
+                    (!catalog.purchaseAvailability && catalog.checkoutStatus !== "error")) ? (
+                  // Signed out, or availability not known yet (server HTML / first paint):
+                  // neutral sign-in prompt instead of claiming checkout is unavailable.
+                  <Button asChild className="mt-4">
+                    <Link to="/login" search={{ next: "/training" }}>
+                      Sign in to buy
+                    </Link>
+                  </Button>
                 ) : (
                   <Button disabled className="mt-4">
-                    {canPurchase(catalog.purchaseAvailability, "package", pack.id)
+                    {canPurchase(catalog.purchaseAvailability, "package", pack.id) ||
+                    (!catalog.purchaseAvailability && catalog.checkoutStatus !== "error")
                       ? "Select an athlete"
                       : "Package checkout temporarily unavailable"}
                   </Button>

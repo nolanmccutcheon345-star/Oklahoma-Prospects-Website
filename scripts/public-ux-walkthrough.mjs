@@ -113,14 +113,14 @@ try {
       "/instructors",
     );
     if (width < 1024) {
-      await dialog.getByRole("button", { name: "Memberships", exact: true }).click();
+      await dialog.getByRole("button", { name: "Plans & Passes", exact: true }).click();
       assert.equal(
         await dialog.getByRole("link", { name: "Training & Lessons", exact: true }).isVisible(),
         false,
       );
       assert.equal(
         await dialog
-          .getByRole("link", { name: "Training Memberships", exact: true })
+          .getByRole("link", { name: "Coaching Plans", exact: true })
           .getAttribute("href"),
         "/training?view=plans",
       );

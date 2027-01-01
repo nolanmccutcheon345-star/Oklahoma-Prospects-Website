@@ -8,6 +8,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { PageHero } from "@/components/page-hero";
 import { BookingFunnel } from "@/components/booking-funnel";
+import { TeamRentalBlock } from "@/components/team-rental-block";
 import { CLUB, type BookableLaneId } from "@/lib/club";
 import { getCageAvailability } from "@/lib/commerce/api";
 import { useLiveCatalog, CatalogProvider } from "@/lib/use-catalog";
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/book")({
   head: () =>
     pageHead(
       "/book",
-      "Book a Cage",
+      "Book a Batting Cage in Broken Arrow",
       "Pay and book one or more indoor cages in Broken Arrow. View availability for 30 minutes to 3 hours.",
       false,
     ),
@@ -127,6 +128,9 @@ function BookPage() {
         </div>
         <div className="mx-auto max-w-3xl px-5 pb-8">
           <FrontDeskHelp />
+          <div className="mt-8">
+            <TeamRentalBlock />
+          </div>
         </div>
       </div>
       {tabs

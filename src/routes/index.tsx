@@ -29,7 +29,7 @@ export const Route = createFileRoute("/")({
   head: () =>
     pageHead(
       "/",
-      "Indoor cages, lessons & teams",
+      "Indoor Batting Cages, Lessons & Teams in Broken Arrow",
       "Book indoor baseball and softball cages, coaching, and teams in Broken Arrow. Serving northeast Oklahoma since 2008.",
       false,
     ),

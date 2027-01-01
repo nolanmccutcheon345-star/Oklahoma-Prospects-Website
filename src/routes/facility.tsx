@@ -1,6 +1,7 @@
 import { CatalogProvider } from "@/lib/use-catalog";
 import { getPublicCatalogSnapshot } from "@/lib/ops";
 import { RentalCards } from "@/components/pricing-cards";
+import { TeamRentalBlock } from "@/components/team-rental-block";
 import { pageHead } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
@@ -67,6 +68,9 @@ function FacilityPage() {
           <p className="mt-2 text-muted">Current cage and field-area rental rates.</p>
           <div className="mt-6">
             <RentalCards />
+          </div>
+          <div className="mt-8">
+            <TeamRentalBlock />
           </div>
         </div>
       </section>

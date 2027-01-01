@@ -45,6 +45,7 @@ import { Route as PlayersRouteImport } from './routes/players'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RecruitingRouteImport } from './routes/recruiting'
 import { Route as RegistrationsRouteImport } from './routes/registrations'
+import { Route as ServingTulsaAreaRouteImport } from './routes/serving-tulsa-area'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SoftballRouteImport } from './routes/softball'
 import { Route as TeamHubRouteImport } from './routes/team-hub'
@@ -272,6 +273,11 @@ const RecruitingRoute = RecruitingRouteImport.update({
 const RegistrationsRoute = RegistrationsRouteImport.update({
   id: '/registrations',
   path: '/registrations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ServingTulsaAreaRoute = ServingTulsaAreaRouteImport.update({
+  id: '/serving-tulsa-area',
+  path: '/serving-tulsa-area',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -553,6 +559,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/recruiting': typeof RecruitingRoute
   '/registrations': typeof RegistrationsRoute
+  '/serving-tulsa-area': typeof ServingTulsaAreaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/softball': typeof SoftballRoute
   '/team-hub': typeof TeamHubRoute
@@ -639,6 +646,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/recruiting': typeof RecruitingRoute
   '/registrations': typeof RegistrationsRoute
+  '/serving-tulsa-area': typeof ServingTulsaAreaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/softball': typeof SoftballRoute
   '/team-hub': typeof TeamHubRoute
@@ -726,6 +734,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/recruiting': typeof RecruitingRoute
   '/registrations': typeof RegistrationsRoute
+  '/serving-tulsa-area': typeof ServingTulsaAreaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/softball': typeof SoftballRoute
   '/team-hub': typeof TeamHubRoute
@@ -814,6 +823,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/recruiting'
     | '/registrations'
+    | '/serving-tulsa-area'
     | '/sitemap.xml'
     | '/softball'
     | '/team-hub'
@@ -900,6 +910,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/recruiting'
     | '/registrations'
+    | '/serving-tulsa-area'
     | '/sitemap.xml'
     | '/softball'
     | '/team-hub'
@@ -986,6 +997,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/recruiting'
     | '/registrations'
+    | '/serving-tulsa-area'
     | '/sitemap.xml'
     | '/softball'
     | '/team-hub'
@@ -1073,6 +1085,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   RecruitingRoute: typeof RecruitingRoute
   RegistrationsRoute: typeof RegistrationsRoute
+  ServingTulsaAreaRoute: typeof ServingTulsaAreaRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SoftballRoute: typeof SoftballRoute
   TeamHubRoute: typeof TeamHubRoute
@@ -1372,6 +1385,13 @@ declare module '@tanstack/react-router' {
       path: '/registrations'
       fullPath: '/registrations'
       preLoaderRoute: typeof RegistrationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/serving-tulsa-area': {
+      id: '/serving-tulsa-area'
+      path: '/serving-tulsa-area'
+      fullPath: '/serving-tulsa-area'
+      preLoaderRoute: typeof ServingTulsaAreaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -1785,6 +1805,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   RecruitingRoute: RecruitingRoute,
   RegistrationsRoute: RegistrationsRoute,
+  ServingTulsaAreaRoute: ServingTulsaAreaRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SoftballRoute: SoftballRoute,
   TeamHubRoute: TeamHubRoute,

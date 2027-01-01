@@ -29,6 +29,7 @@ export const Route = createFileRoute("/sitemap.xml")({
             "/games",
             "/merchandise",
             "/articles",
+            "/serving-tulsa-area",
           ];
           const escape = (s: string) =>
             s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");

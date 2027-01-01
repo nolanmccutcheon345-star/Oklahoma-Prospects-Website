@@ -10,7 +10,8 @@ test("public cage-pass cards cannot misroute closed checkout into inquiry-first 
   assert.doesNotMatch(memberCard, /Ask about|enrollment is by inquiry|to="\/contact"/i);
   assert.match(cards, /canPurchase\(availability,\s*"cage-plan",\s*plan.id\)/);
   assert.match(cards, /Checkout unavailable/);
-  assert.match(cards, /Checking checkout/);
+  assert.match(cards, /Sign in to start/);
+  assert.doesNotMatch(cards, /Checking checkout/);
   assert.match(cards, /<Button disabled/);
   assert.match(cards, /to="\/pay"/);
 });
