@@ -53,7 +53,7 @@ export async function shopImageResponse(
         .png()
         .toBuffer();
     } catch {
-      if (!body.length)
+      if (isPublic || !body.length)
         return new Response("Image unavailable", { status: 404, headers: privateHeaders });
     }
   }
