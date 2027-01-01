@@ -1,3 +1,4 @@
+import { RACHAEL_CAGE_SERVICE, facilityLessonTerms, facilityLessonCoachAllowed } from "../rachael-cage";
 import { availableOperationalServices } from "../coordinator/organization-services.server";
 import {
   operationalCoachAvailability,
@@ -61,6 +62,7 @@ export async function bookableCoaches(
     where staff.active=true and staff.email<>''
       and (account.id is null or account."disabledAt" is null)
       and service.active=true and service.kind='lesson'
+      and ((service.id<>${RACHAEL_CAGE_SERVICE} and service.id !~ '^facility-(pitching|hitting|catching|fielding)-(30|60)$') or offer.profit_split=0)
     group by staff.id, staff.name, staff.email order by staff.name, staff.id`;
   const seen = new Set<string>();
   return rows.flatMap((row) => {
@@ -72,9 +74,11 @@ export async function bookableCoaches(
       (s) => s.coach_id === id || (row.user_id && s.user_id === row.user_id),
     );
     if (coach?.active === false || seen.has(id) || setting?.directory_active === false) return [];
-    const serviceIds = row.service_ids.filter(
-      (id) => !setting?.unavailable_service_ids.includes(id),
-    );
+    const serviceIds = row.service_ids.filter((serviceId) => {
+      const facility = facilityLessonTerms("lesson", serviceId);
+      return !setting?.unavailable_service_ids.includes(serviceId) &&
+        (!facility || facilityLessonCoachAllowed(facility, id));
+    });
     if (!serviceIds.length) return [];
     seen.add(id);
     return [{ id, name: row.name, serviceIds, specialties: row.specialties }];
