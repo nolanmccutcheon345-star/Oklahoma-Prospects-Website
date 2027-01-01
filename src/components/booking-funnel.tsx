@@ -473,6 +473,11 @@ export function BookingFunnel({
                 className={complete ? "min-h-12 w-full min-w-0 max-w-full shrink-0 px-2 sm:w-auto" : "w-full"}
                 disabled={!complete}
                 aria-describedby="cage-total"
+                onMouseDown={(event) => {
+                  if (document.activeElement instanceof HTMLInputElement && document.activeElement.type === "checkbox") {
+                    event.preventDefault();
+                  }
+                }}
               >
                 {complete
                   ? "Review Booking"

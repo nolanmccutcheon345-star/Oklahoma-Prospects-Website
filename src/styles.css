@@ -477,7 +477,7 @@ body:has(.booking-review-bar) footer { padding-bottom: var(--booking-review-heig
 /* Root scroll padding supplies the measured chrome clearance; avoid doubling it
    with hard-coded element margins. Focused fields leave the review action in flow. */
 .booking-page :is(input, select, textarea, button, summary) { scroll-margin-block: 0.75rem; }
-body:has(input:focus, select:focus, textarea:focus, [data-booking-step="2"][open]) .booking-review-bar { position: static; box-shadow: none; }
+body:has(input:focus, select:focus, textarea:focus) .booking-review-bar { position: static; box-shadow: none; }
 @media (max-width: 360px) { .booking-space { gap: .5rem; padding-inline: .65rem; } .booking-space .font-display { font-size: 1.125rem; } }
 @media (max-height: 500px) { .booking-review-bar { position: static; box-shadow: none; } body:has(.booking-review-bar) .booking-page, body:has(.booking-review-bar) footer { padding-bottom: 0; } }
 
@@ -519,7 +519,7 @@ html:has(.payment-site-shell) { --header-height: 0px; }
    viewport. The measured-height hook applies this only when it exceeds a third. */
 .site-header[data-layout-flow], .booking-review-bar[data-layout-flow] { position: static; box-shadow: none; }
 .booking-review-bar[data-layout-flow] > div,
-body:has(input:focus, select:focus, textarea:focus, [data-booking-step="2"][open]) .booking-review-bar > div { padding-inline: 0; }
+body:has(input:focus, select:focus, textarea:focus) .booking-review-bar > div { padding-inline: 0; }
 @media (max-height: 500px) { .booking-review-bar > div { padding-inline: 0; } }
 
 .booking-options button[aria-selected="true"] { background: var(--color-powder); color: var(--color-navy); }
