@@ -202,13 +202,14 @@ function PayPage() {
     normalizedCode,
     applied?.quote.discount?.version,
   ]);
+  const hasValidContact = Boolean(name.trim() && email.includes("@"));
   useEffect(() => {
     let cancelled = false;
     setSlots([]);
     setNextAvailable(null);
     setSlotError("");
     setLoadingSlots(false);
-    if (!quote?.needsSlot || !user || !email.includes("@") || !name || (kind !== "cage" && (!coachId || !athleteId))) return;
+    if (!quote?.needsSlot || !user || !hasValidContact || (kind !== "cage" && (!coachId || !athleteId))) return;
     setLoadingSlots(true);
     const timer = window.setTimeout(() => {
       getCheckoutQuote({ data: { ...input, requestId: requestId.current } })
@@ -245,8 +246,7 @@ function PayPage() {
     date,
     coachId,
     athleteId,
-    name,
-    email,
+    hasValidContact,
     playerName,
     birthDate,
     count,
@@ -345,8 +345,8 @@ function PayPage() {
       )
     : [];
   const needsAthlete = kind !== "cage" && kind !== "cage-plan";
-  const needsFirstLessonAthlete = Boolean(
-    user && kind === "lesson" && product?.kind === "lesson" && context?.athletes.length === 0,
+  const needsFirstAthlete = Boolean(
+    user && needsAthlete && context && context.athletes.length === 0 && !enrollmentHelp,
   );
   const recurring = quote?.recurring || kind === "membership" || kind === "cage-plan";
   return (
@@ -387,10 +387,28 @@ function PayPage() {
       ) : null}
       {prepared && context?.square ? (
         <div className="my-6 grid gap-4">
-          <p className="font-semibold">
-            Total to pay: {formatMoney(prepared.totalCents)}
-            {applied ? ` · ${applied.code} applied` : ""}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="font-semibold">
+              Total to pay: {formatMoney(prepared.totalCents)}
+              {applied ? ` · ${applied.code} applied` : ""}
+            </p>
+            <div className="flex flex-wrap gap-3 text-sm">
+              <Button
+                type="button"
+                variant="outlineDark"
+                onClick={() => {
+                  setPrepared(null);
+                  setError("");
+                  requestId.current = crypto.randomUUID();
+                }}
+              >
+                Change selection
+              </Button>
+              <Link to="/family" className="inline-flex min-h-11 items-center underline">
+                Billing history
+              </Link>
+            </div>
+          </div>
           <SquareCard
             config={context.square}
             amountCents={prepared.chargeCents}
@@ -423,9 +441,9 @@ function PayPage() {
           />
         </div>
       ) : null}
-      {needsFirstLessonAthlete && !prepared ? (
-        <section className="mt-6 grid gap-3 rounded-xl border p-4" aria-label="Add an athlete for this lesson">
-          <p>Add your first athlete here to continue without losing your lesson selection.</p>
+      {needsFirstAthlete && !prepared ? (
+        <section className="mt-6 grid gap-3 rounded-xl border p-4" aria-label="Add an athlete for this checkout">
+          <p>Add your first athlete here to continue without losing your selection.</p>
           <AddAthlete
             onSaved={async () => {
               const updated = await getCheckoutContext();
@@ -435,7 +453,7 @@ function PayPage() {
           />
         </section>
       ) : null}
-      {product && !prepared && !guestLesson && !needsFirstLessonAthlete ? (
+      {product && !prepared && !guestLesson && !needsFirstAthlete ? (
         <form onSubmit={submit} className="mt-6 grid gap-5">
           <article className="rounded-2xl bg-ink p-5 text-white">
             <h2 className="text-3xl">{product.name}</h2>
@@ -463,26 +481,36 @@ function PayPage() {
             ) : null}
           </article>
           {!user ? (
-            <p>
-              Please{" "}
-              <Link
-                to="/login"
-                search={{
-                  next: checkoutReturnPath({
-                    ...search,
-                    kind,
-                    date,
-                    time,
-                    use: household ? "household" : "team",
-                    athleteCount: count,
-                  }),
-                }}
-                className="underline"
-              >
-                sign in or create an account
-              </Link>
-              . A verified account is required before payment.
-            </p>
+            <section
+              className="grid gap-3 rounded-xl border-2 border-maroon bg-paper-2 p-4"
+              aria-label="Sign in required before payment"
+            >
+              <p className="font-semibold">
+                Sign in or create a parent account to complete payment.
+              </p>
+              <p className="text-sm text-muted">
+                Your selection is saved and you will return right here after signing in.
+              </p>
+              <div>
+                <Button asChild className="w-full sm:w-auto">
+                  <Link
+                    to="/login"
+                    search={{
+                      next: checkoutReturnPath({
+                        ...search,
+                        kind,
+                        date,
+                        time,
+                        use: household ? "household" : "team",
+                        athleteCount: count,
+                      }),
+                    }}
+                  >
+                    Sign in or create an account
+                  </Link>
+                </Button>
+              </div>
+            </section>
           ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="grid gap-1">
@@ -805,27 +833,69 @@ function PayPage() {
               Online payment is temporarily unavailable. No booking is created until payment
               succeeds. Please try again later.
             </p>
-          ) : (
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={
-                !user ||
-                (needsAthlete && !athleteId) ||
-                busy ||
-                assigningCoach ||
-                applyingDiscount ||
-                Boolean(normalizedCode && !applied) ||
-                locked ||
-                !quote ||
-                (quote.needsSlot && !slots.some((s) => s.value === time)) ||
-                (recurring && !consent)
-              }
-            >
-              {busy
-                ? "Opening secure checkout…"
-                : `Continue to payment${quote ? " · " + formatMoney(quote.totalCents) : ""}`}
+          ) : !user ? (
+            <Button asChild className="w-full">
+              <Link
+                to="/login"
+                search={{
+                  next: checkoutReturnPath({
+                    ...search,
+                    kind,
+                    date,
+                    time,
+                    use: household ? "household" : "team",
+                    athleteCount: count,
+                  }),
+                }}
+              >
+                Sign in or create account to pay{quote ? " · " + formatMoney(quote.totalCents) : ""}
+              </Link>
             </Button>
+          ) : (
+            <div className="grid gap-2">
+              {(() => {
+                const blockedHint = !hasValidContact
+                  ? "Enter your parent/account name and email above to continue."
+                  : needsAthlete && !athleteId
+                    ? "Select an athlete above to continue."
+                    : quote?.needsSlot && kind !== "cage" && !coachId
+                      ? "Choose an instructor above to view available times."
+                      : quote?.needsSlot && loadingSlots
+                        ? "Checking available start times…"
+                        : quote?.needsSlot && !slots.some((s) => s.value === time)
+                          ? "Choose an available start time above to continue."
+                          : normalizedCode && !applied
+                            ? "Apply your discount code or remove it before continuing."
+                            : recurring && !consent
+                              ? "Check the monthly renewal agreement above to continue."
+                              : "";
+                return blockedHint ? (
+                  <p role="status" className="text-sm text-muted">
+                    {blockedHint}
+                  </p>
+                ) : null;
+              })()}
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={
+                  !hasValidContact ||
+                  (needsAthlete && !athleteId) ||
+                  busy ||
+                  assigningCoach ||
+                  applyingDiscount ||
+                  Boolean(normalizedCode && !applied) ||
+                  locked ||
+                  !quote ||
+                  (quote.needsSlot && !slots.some((s) => s.value === time)) ||
+                  (recurring && !consent)
+                }
+              >
+                {busy
+                  ? "Opening secure checkout…"
+                  : `Continue to payment${quote ? " · " + formatMoney(quote.totalCents) : ""}`}
+              </Button>
+            </div>
           )}
         </form>
       ) : null}

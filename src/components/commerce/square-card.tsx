@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/pricing";
+import { buildSquareTokenizeDetails, formatSquareTokenizeError } from "./square-card-helpers";
 type Card = {
   attach(selector: string): Promise<void>;
   destroy(): Promise<void>;
@@ -113,24 +114,16 @@ export function SquareCard({
     setError("");
     try {
       if (!attempt.current) {
-        const result = await card.current.tokenize({
-          ...(intent === "CHARGE"
-            ? { amount: (amountCents / 100).toFixed(2), currencyCode: "USD" }
-            : {}),
-          intent: intent === "CHARGE" && recurring ? "CHARGE_AND_STORE" : intent,
-          billingContact: { givenName: name, email, countryCode: "US" },
-          customerInitiated: true,
-          sellerKeyedIn: false,
-        });
+        const result = await card.current.tokenize(
+          buildSquareTokenizeDetails({ intent, recurring, amountCents, name, email }),
+        );
         if (result.status !== "OK" || !result.token) {
           // Only SDK error categories, never card details or tokens, reach diagnostics.
           console.warn("Square card verification failed", {
             status: result.status,
             errors: result.errors?.map(({ type, field }) => ({ type, field })),
           });
-          throw new Error(
-            "Check your card details and complete any bank verification before continuing.",
-          );
+          throw new Error(formatSquareTokenizeError(result.errors));
         }
         attempt.current = { token: result.token, id: crypto.randomUUID() };
       }
@@ -138,6 +131,7 @@ export function SquareCard({
       if (result.declined) attempt.current = null;
       if (result.message) setError(result.message);
     } catch (e) {
+      if (intent === "STORE") attempt.current = null;
       setError(
         e instanceof Error
           ? e.message

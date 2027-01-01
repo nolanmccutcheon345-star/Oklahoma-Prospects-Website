@@ -128,6 +128,18 @@ test('a verification email opened without a session keeps the selected lesson th
     const selected = '/pay?kind=lesson&id=fixture-service&instructor=fixture-coach&date=2026-12-01&time=18%3A00';
     const callbackURL = emailAuthCallback(selected);
     assert.equal(emailAuthCallback('/enrollment?playerId=fixture'), '/enrollment?playerId=fixture');
+    for (const flow of [
+      '/pay?kind=cage&id=individual&cages=1&date=2027-01-05&time=10%3A00&minutes=60',
+      '/pay?kind=cage-plan&id=prospect',
+      '/pay?kind=package&id=p1',
+      '/pay?kind=membership&id=m1',
+      '/events',
+    ]) {
+      const cb = new URL(emailAuthCallback(flow), origin);
+      assert.equal(cb.pathname, '/login');
+      assert.equal(safeNext(cb.searchParams.get('next')), flow);
+      assert.equal(cb.searchParams.get('verified'), '1');
+    }
     assert.equal(emailAuthCallback('//not-the-academy.invalid/pay?kind=lesson'), '/account');
     const credentials = { email: 'lesson-parent@example.invalid', password: 'synthetic-lesson-parent-2026' };
     assert.equal((await post('sign-up/email', { ...credentials, name: 'Synthetic Parent', callbackURL })).status, 200);

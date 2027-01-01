@@ -44,6 +44,7 @@ export function BookingFunnel({
   const [bookingStep, setBookingStep] = useState(0);
   const bookingRef = useRef<HTMLElement>(null);
   const reviewRef = useRef<HTMLDivElement>(null);
+  const attestRef = useRef<HTMLInputElement>(null);
   function goToBookingStep(step: number) {
     setBookingStep(step);
     requestAnimationFrame(()=>{
@@ -143,7 +144,9 @@ export function BookingFunnel({
       return;
     }
     if (!attest) {
-      setError("Confirm the booking type before continuing.");
+      setError("Confirm the booking type above before continuing.");
+      attestRef.current?.focus();
+      attestRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
       return;
     }
     onReview({
@@ -167,7 +170,7 @@ export function BookingFunnel({
     );
   return (
     <section ref={bookingRef} className="mx-auto max-w-3xl px-3 py-8 sm:px-5" data-booking-ready={complete}>
-      <form id="cage-booking-form" onSubmit={onSubmit} className="grid min-w-0 gap-8">
+      <form id="cage-booking-form" noValidate onSubmit={onSubmit} className="grid min-w-0 gap-8">
         <details data-booking-step="0" open={bookingStep === 0} className="rounded-2xl border border-line p-3 sm:p-4">
           <summary className="min-h-11 cursor-pointer text-2xl font-semibold">1. Choose your spaces</summary>
           <div className="mt-4">
@@ -416,6 +419,7 @@ export function BookingFunnel({
           {lanes.length > 0 && (
             <label className="flex min-h-11 items-start gap-3 text-sm">
               <input
+                ref={attestRef}
                 required
                 type="checkbox"
                 className="mt-1 size-5 shrink-0 accent-maroon"
