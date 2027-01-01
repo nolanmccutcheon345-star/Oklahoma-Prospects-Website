@@ -25,6 +25,7 @@ import {
 } from "@/lib/journal/api";
 import {
   blankArticle,
+  journalEditorialByline,
   journalPermissions,
   type ArticleDocument,
   type JournalBlock,
@@ -425,6 +426,7 @@ export function JournalEditor() {
                 onChange={(e) => setAuthorFilter(e.target.value)}
               >
                 <option value="">All authors</option>
+                <option value={journalEditorialByline.id}>{journalEditorialByline.name}</option>
                 {desk.authors.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name}
@@ -629,13 +631,14 @@ export function JournalEditor() {
                         ))}
                       </select>
                     </Field>
-                    <Field label="Author (published staff profile)">
+                    <Field label="Author (staff profile or Journal editorial team)">
                       <select
                         className={control}
                         value={doc.authorId || ""}
                         onChange={(e) => set("authorId", e.target.value || null)}
                       >
                         <option value="">Select author</option>
+                        <option value={journalEditorialByline.id}>{journalEditorialByline.name}</option>
                         {desk.authors.map((p) => (
                           <option value={p.id} key={p.id}>
                             {p.name}

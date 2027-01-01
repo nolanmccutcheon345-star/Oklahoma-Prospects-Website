@@ -10,6 +10,7 @@ import {
   articleSave,
   articleAction,
   journalPermissions,
+  journalEditorialByline,
   mediaIds,
   documentText,
   slug,
@@ -138,9 +139,19 @@ async function validateReferences(tx: Sql, d: ArticleDocument, articleId: string
   }
   if (d.authorId || d.reviewerId) {
     const people = await publicPeopleFor(tx);
-    for (const id of [d.authorId, d.reviewerId].filter(Boolean))
-      if (!people.some((p) => p.id === id))
-        throw new Error("Select a currently published staff profile for the byline.");
+    if (
+      d.authorId &&
+      d.authorId !== journalEditorialByline.id &&
+      !people.some((p) => p.id === d.authorId)
+    )
+      throw new Error(
+        "Select a currently published staff profile or the Journal editorial team for the byline.",
+      );
+    if (
+      d.reviewerId &&
+      (d.reviewerId === journalEditorialByline.id || !people.some((p) => p.id === d.reviewerId))
+    )
+      throw new Error("Select a currently published staff profile for the reviewer credit.");
   }
   for (const r of d.related) {
     if (r.kind === "team") {
