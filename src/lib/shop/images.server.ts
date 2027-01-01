@@ -46,11 +46,16 @@ export async function shopImageResponse(
   // Public catalog images never exceed 900, including when w is omitted or invalid.
   const size = allowedShopImageWidth(width) ?? (isPublic ? 900 : undefined);
   if (size) {
-    const sharp = (await import("sharp")).default;
-    body = await sharp(body)
-      .resize({ width: size, withoutEnlargement: true })
-      .png()
-      .toBuffer();
+    try {
+      const sharp = (await import("sharp")).default;
+      body = await sharp(body)
+        .resize({ width: size, withoutEnlargement: true })
+        .png()
+        .toBuffer();
+    } catch {
+      if (isPublic || !body.length)
+        return new Response("Image unavailable", { status: 404, headers: privateHeaders });
+    }
   }
   return new Response(new Uint8Array(body), {
     headers: { ...headers, "Content-Type": "image/png" },
