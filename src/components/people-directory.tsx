@@ -153,6 +153,13 @@ export function PeopleDirectory({
 /** A short path into the published instructor directory and coach-specific booking. */
 export function InstructorChoices({ people }: { people: PublicPerson[] | null }) {
   const instructors = people?.filter((person) => person.instructor && person.bookable) ?? [];
+  // Keep the directory order while placing Rachael in the second spot on phones and desktops.
+  const rachaelIndex = instructors.findIndex(
+    (person) => person.coachId === "c-d5ae129775a2e0118a85541172a72fd5",
+  );
+  if (rachaelIndex > 1) {
+    instructors.splice(1, 0, ...instructors.splice(rachaelIndex, 1));
+  }
   if (!instructors.length) return null;
   return (
     <section aria-labelledby="instructor-choices" className="mx-auto max-w-6xl px-5 py-8">
